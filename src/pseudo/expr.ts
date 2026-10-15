@@ -11,24 +11,56 @@ type Tok =
   | { t: 'op'; v: string }
   | { t: 'prop'; v: '要素数' | '行数' | '列数' | '文字数' }
 
-/** 全角英数字・記号のゆれを半角／擬似言語の記号にそろえる */
+/** 文字列・文字の引用符。開き → 閉じ（全角の引用符も使える） */
+const QUOTES: Record<string, string[]> = { '"': ['"'], "'": ["'"], '“': ['”', '“'], '”': ['”', '“'], '‘': ['’', '‘'], '’': ['’', '‘'] }
+
+export function isQuote(ch: string): boolean {
+  return ch in QUOTES
+}
+
+export function closesQuote(open: string, ch: string): boolean {
+  return QUOTES[open]?.includes(ch) ?? false
+}
+
+const CHAR_MAP: Record<string, string> = {
+  '（': '(',
+  '）': ')',
+  '［': '[',
+  '］': ']',
+  '｛': '{',
+  '｝': '}',
+  '，': ',',
+  '：': ':',
+  '−': '-',
+  '－': '-',
+  '‐': '-',
+  '＋': '+',
+  '＝': '=',
+  '＜': '<',
+  '＞': '>',
+  '．': '.',
+  '\u3000': ' ',
+}
+
+/** 全角英数字・記号のゆれを半角／擬似言語の記号にそろえる（文字列・文字の引用符の中は変えない） */
 export function normalizeSource(s: string): string {
-  return s
-    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
-    .replace(/（/g, '(')
-    .replace(/）/g, ')')
-    .replace(/［/g, '[')
-    .replace(/］/g, ']')
-    .replace(/｛/g, '{')
-    .replace(/｝/g, '}')
-    .replace(/，/g, ',')
-    .replace(/：/g, ':')
-    .replace(/[−－‐]/g, '-')
-    .replace(/＋/g, '+')
-    .replace(/＝/g, '=')
-    .replace(/＜/g, '<')
-    .replace(/＞/g, '>')
-    .replace(/　/g, ' ')
+  let out = ''
+  let quote: string | null = null
+  for (const ch of s) {
+    if (quote) {
+      out += ch
+      if (closesQuote(quote, ch)) quote = null
+      continue
+    }
+    if (isQuote(ch)) {
+      quote = ch
+      out += ch
+      continue
+    }
+    if (/[０-９Ａ-Ｚａ-ｚ]/.test(ch)) out += String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+    else out += CHAR_MAP[ch] ?? ch
+  }
+  return out
 }
 
 const PROPS = ['要素数', '行数', '列数', '文字数'] as const
@@ -62,12 +94,9 @@ export function tokenize(src: string, line: number): Tok[] {
       i += text.length
       continue
     }
-    if (c === '"' || c === '“' || c === '”' || c === "'" || c === '‘' || c === '’') {
-      const close = c === '“' ? '”' : c === '‘' ? '’' : c
-      const closeAlt = c === '“' || c === '”' ? '[”“]' : c === '‘' || c === '’' ? '[’‘]' : close
-      const re = new RegExp(closeAlt)
+    if (isQuote(c)) {
       let j = i + 1
-      while (j < s.length && !re.test(s[j])) j++
+      while (j < s.length && !closesQuote(c, s[j])) j++
       if (j >= s.length) throw new PseudoError(line, '文字列の閉じ引用符がありません')
       const char = c === "'" || c === '‘' || c === '’'
       out.push({ t: 'str', v: s.slice(i + 1, j), char })
@@ -75,8 +104,8 @@ export function tokenize(src: string, line: number): Tok[] {
       continue
     }
     const two = s.slice(i, i + 2)
-    if (['<-', '<=', '>=', '!=', '<>'].includes(two)) {
-      const map: Record<string, string> = { '<-': '←', '<=': '≦', '>=': '≧', '!=': '≠', '<>': '≠' }
+    if (['<=', '>=', '!=', '<>'].includes(two)) {
+      const map: Record<string, string> = { '<=': '≦', '>=': '≧', '!=': '≠', '<>': '≠' }
       out.push({ t: 'op', v: map[two] })
       i += 2
       continue

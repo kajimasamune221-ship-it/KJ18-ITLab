@@ -29,15 +29,16 @@ export interface Trace {
 export function traceProgram(src: string, call?: string, maxSteps = 3000): Trace {
   const steps: TraceStep[] = []
   try {
-    const it = new Interpreter(parseProgram(src), { maxSteps: maxSteps + 1 }).run(call)
+    const it = new Interpreter(parseProgram(src), { maxSteps: maxSteps + 2 }).run(call)
     for (;;) {
       const r = it.next()
       if (r.done) return { steps, result: r.value, truncated: false }
-      steps.push(r.value)
       if (steps.length >= maxSteps) return { steps, truncated: true }
+      steps.push(r.value)
     }
   } catch (e) {
     if (e instanceof PseudoError) return { steps, error: e, truncated: false }
-    throw e
+    // 想定外の例外（深い入れ子など）もトレーサの画面を壊さずに知らせる
+    return { steps, error: new PseudoError(0, `実行できませんでした：${(e as Error).message}`), truncated: false }
   }
 }

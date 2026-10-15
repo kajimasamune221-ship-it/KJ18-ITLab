@@ -5,7 +5,7 @@
  * 手続の呼出し、「X の末尾に Y を追加する」、出力（print(x)・出力(x)・「x を出力する」）、注釈（/* *\/ と //）
  */
 import { PseudoError, type BaseType, type Expr, type FuncDef, type Program, type Stmt, type TypeSpec, type VarDecl } from './ast'
-import { ExprParser, normalizeSource } from './expr'
+import { ExprParser, closesQuote, isQuote, normalizeSource } from './expr'
 
 interface Line {
   no: number
@@ -32,10 +32,10 @@ export function splitTop(s: string, sep = ','): string[] {
   for (const ch of s) {
     if (quote) {
       cur += ch
-      if (ch === quote) quote = null
+      if (closesQuote(quote, ch)) quote = null
       continue
     }
-    if (ch === '"' || ch === "'") quote = ch
+    if (isQuote(ch)) quote = ch
     if ('([{'.includes(ch)) depth++
     if (')]}'.includes(ch)) depth--
     if (ch === sep && depth === 0) {
@@ -70,11 +70,11 @@ function preprocess(src: string): Line[] {
       const ch = orig[i]
       if (quote) {
         text += ch
-        if (ch === quote) quote = null
+        if (closesQuote(quote, ch)) quote = null
         i++
         continue
       }
-      if (ch === '"' || ch === "'") quote = ch
+      if (isQuote(ch)) quote = ch
       if (orig.startsWith('/*', i)) {
         inComment = true
         i += 2
@@ -103,6 +103,8 @@ const expr = (s: string, line: number) => ExprParser.parse(s, line)
 class Parser {
   private lines: Line[]
   private pos = 0
+  /** 関数の本体を読んでいる最中か（字下げの無い本体を 大域: で閉じるため） */
+  private inFunc = false
 
   constructor(lines: Line[]) {
     this.lines = lines
@@ -138,7 +140,12 @@ class Parser {
       if (!pm) throw new PseudoError(l.no, `引数を解釈できません：${p}`)
       return { type: parseType(pm[1], l.no), name: pm[2] }
     })
-    const body = this.block([], true)
+    // 本体は ○ の行より深く字下げした行。字下げせずに書いた本体は、次の ○（または 大域:）までとする
+    const first = this.peek()
+    const indented = !!first && first.indent > l.indent
+    this.inFunc = true
+    const body = this.block([], true, undefined, indented ? l.indent : undefined)
+    this.inFunc = false
     return { name: m[2], line: l.no, returnType, params, body }
   }
 
@@ -146,7 +153,7 @@ class Parser {
    * 文の並びを読む。terminators のどれかで始まる行、または次の ○ で止まる（その行は消費しない）。
    * topLevel のときは ○ の手前で止まる
    */
-  private block(terminators: string[], topLevel = false, doIndent?: number): Stmt[] {
+  private block(terminators: string[], topLevel = false, doIndent?: number, bodyIndent?: number): Stmt[] {
     const out: Stmt[] = []
     for (;;) {
       const l = this.peek()
@@ -155,6 +162,9 @@ class Parser {
         return out
       }
       if (topLevel && l.text.startsWith('○')) return out
+      // 関数の本体の終わり：○ の行と同じか浅い字下げの行、または 大域: の行
+      if (bodyIndent !== undefined && l.indent <= bodyIndent) return out
+      if (topLevel && bodyIndent === undefined && this.inFunc && /^大域\s*:/.test(l.text)) return out
       const head = keyword(l.text)
       // do の本体の終わり：do と同じ字下げの while
       if (doIndent !== undefined && head === 'while' && l.indent <= doIndent) return out
@@ -174,6 +184,8 @@ class Parser {
       for (;;) {
         const n = this.lines[this.pos++]
         const h = keyword(n.text)
+        if (h === 'else' && /^else\s+if\b/.test(n.text)) throw new PseudoError(n.no, '「else if」ではなく「elseif」と書きます')
+        if (h === 'endif' || h === 'else') onlyKeyword(n, h)
         if (h === 'endif') return { k: 'if', line: l.no, branches, endLine: n.no }
         if (h === 'elseif') branches.push({ line: n.no, cond: expr(stripParens(n.text.slice(6), n.no, 'elseif'), n.no), body: this.block(['elseif', 'else', 'endif']) })
         else if (h === 'else') branches.push({ line: n.no, cond: null, body: this.block(['endif']) })
@@ -183,9 +195,11 @@ class Parser {
       const cond = expr(stripParens(t.slice(5), l.no, 'while'), l.no)
       const body = this.block(['endwhile'])
       const end = this.lines[this.pos++]
+      onlyKeyword(end, 'endwhile')
       return { k: 'while', line: l.no, cond, body, endLine: end.no }
     }
     if (head === 'do') {
+      onlyKeyword(l, 'do')
       const body = this.block([], false, l.indent)
       const w = this.lines[this.pos++]
       if (!w || keyword(w.text) !== 'while') throw new PseudoError(l.no, 'do に対応する while がありません')
@@ -197,6 +211,7 @@ class Parser {
       if (!m) throw new PseudoError(l.no, `for の制御記述を解釈できません（例：i を 1 から n まで 1 ずつ増やす）：${ctl}`)
       const body = this.block(['endfor'])
       const end = this.lines[this.pos++]
+      onlyKeyword(end, 'endfor')
       return {
         k: 'for',
         line: l.no,
@@ -255,6 +270,11 @@ class Parser {
   }
 }
 
+/** else・endif・endwhile・endfor・do の行は、キーワードだけでなければならない */
+function onlyKeyword(l: Line, kw: string) {
+  if (l.text.trim() !== kw) throw new PseudoError(l.no, `「${kw}」の行にはほかの文を書けません（${l.text}）`)
+}
+
 /** 先頭のキーワード（if・while など。英字の語の直後が「(」・空白・行末のときだけ） */
 function keyword(t: string): string {
   const m = t.match(/^(if|elseif|else|endif|while|endwhile|do|for|endfor|return)(?=[\s(]|$)/)
@@ -263,7 +283,7 @@ function keyword(t: string): string {
 
 /** 「左辺 ← 右辺」を分ける（カッコの外の最初の ←） */
 function splitArrow(s: string): [string, string | undefined] {
-  const parts = splitTop(s.replace(/<-/g, '←'), '←')
+  const parts = splitTop(s, '←')
   if (parts.length === 1) return [parts[0].trim(), undefined]
   return [parts[0].trim(), parts.slice(1).join('←').trim()]
 }

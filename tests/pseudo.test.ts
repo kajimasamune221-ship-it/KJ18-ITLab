@@ -349,3 +349,51 @@ describe('トレーサの見本', async () => {
     })
   }
 })
+
+describe('レビューで見つかった不具合の再発防止', () => {
+  it('実数型の配列の要素は実数として扱う（初期化・引数・末尾に追加・添字への代入）', () => {
+    expect(val('○実数型: f()\n  実数型の配列: s ← {3, 4}\n  return s[1] ÷ s[2]', 'f()')).toBe('0.75')
+    expect(val('○実数型: half(実数型の配列: a)\n  return a[1] ÷ 2', 'half({3})')).toBe('1.5')
+    expect(val('○実数型: f()\n  実数型の配列: a ← {}\n  a の末尾に 7 を追加する\n  return a[1] ÷ 2', 'f()')).toBe('3.5')
+    expect(val('○実数型: f()\n  実数型の配列: a ← {0.0}\n  a[1] ← 7\n  return a[1] ÷ 2', 'f()')).toBe('3.5')
+    expect(val('○実数型の配列: f()\n  実数型の配列: a ← {3, 4}\n  return a', 'f()')).toBe('{3.0, 4.0}')
+  })
+  it('型の違う値は代入できない', () => {
+    expect(() => runProgram('○f()\n  整数型の配列: a ← {3.5}', 'f()')).toThrow(/整数型/)
+    expect(() => runProgram('○f()\n  整数型: x ← "abc"', 'f()')).toThrow(/代入できません/)
+    expect(() => runProgram('○f()\n  論理型: b ← 1', 'f()')).toThrow(/代入できません/)
+  })
+  it('関数の後ろにある主処理・大域宣言は関数の本体に入らない', () => {
+    const src = '○整数型: g(整数型: x)\n  return x × 2\n整数型: r ← g(4)\nprint(r)'
+    expect(out(src)).toEqual(['8'])
+    const src2 = '○f()\n  print(1)\n大域: 整数型: cnt ← 0\n○整数型: g()\n  cnt ← cnt + 1\n  return cnt'
+    expect(val(src2, 'g()')).toBe('1')
+  })
+  it('else if・else や endif の後ろの文はエラーにする', () => {
+    expect(() => parseProgram('○f()\n  if (true)\n  else if (false)\n  endif')).toThrow(/elseif/)
+    expect(() => parseProgram('○f()\n  整数型: r\n  if (true)\n  else r ← 2\n  endif')).toThrow(/ほかの文/)
+    expect(() => parseProgram('○f()\n  if (true)\n  endif x')).toThrow(/ほかの文/)
+    expect(() => parseProgram('○f()\n  整数型: i ← 0\n  while (i < 1)\n    i ← i + 1\n  endwhile i ← 9')).toThrow(/ほかの文/)
+  })
+  it('文字列の中の全角文字・記号は変えない', () => {
+    expect(val('○文字列型: f()\n  return "Ａ（１）−＝"', 'f()')).toBe('"Ａ（１）−＝"')
+    expect(val('○文字列型: f()\n  return “x <- y”', 'f()')).toBe('"x <- y"')
+  })
+  it('a<−1 は「a < −1」と読む（<- を矢印にしない）', () => {
+    expect(val('○論理型: f(整数型: a)\n  return a<−1', 'f(-5)')).toBe('true')
+  })
+  it('全角の小数点も読める', () => {
+    expect(val('○実数型: f()\n  return １．５ × 2', 'f()')).toBe('3.0')
+  })
+  it('自分自身を要素に持つ配列でも表示で止まらない', () => {
+    const t = traceProgram('○f()\n  整数型の配列の配列: a ← {{1}}\n  a[1] ← a\n  print(1)', 'f()')
+    expect(t.steps.length).toBeGreaterThan(0)
+  })
+  it('ちょうど上限の手数で終わるプログラムは「打ち切り」にしない', () => {
+    const src = '○整数型: f()\n  return 1'
+    const n = traceProgram(src, 'f()').steps.length
+    const t = traceProgram(src, 'f()', n)
+    expect(t.truncated).toBe(false)
+    expect(t.result).toBeDefined()
+  })
+})

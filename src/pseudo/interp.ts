@@ -63,7 +63,7 @@ class ReturnSignal {
   }
 }
 
-export function formatValue(v: Value): string {
+export function formatValue(v: Value, seen: Set<Value> = new Set()): string {
   switch (v.t) {
     case 'int':
       return String(v.v)
@@ -75,8 +75,14 @@ export function formatValue(v: Value): string {
       return `"${v.v}"`
     case 'bool':
       return v.v ? 'true' : 'false'
-    case 'array':
-      return `{${v.v.map(formatValue).join(', ')}}`
+    case 'array': {
+      // 自分自身を要素に持つ配列でも止まるように
+      if (seen.has(v)) return '{…}'
+      seen.add(v)
+      const text = `{${v.v.map((x) => formatValue(x, seen)).join(', ')}}`
+      seen.delete(v)
+      return text
+    }
     case 'undef':
       return '未定義'
   }
@@ -135,18 +141,56 @@ export class Interpreter {
     frame.order.push(name)
   }
 
+  /**
+   * 宣言した型に合わせて値を変換・検査する。
+   * 配列は要素まで（二次元なら行の要素まで）変換する。配列は参照なので、要素はその場で書き換える
+   */
   private coerce(type: TypeSpec | null, v: Value, line: number, name: string): Value {
     if (!type || v.t === 'undef') return v
     if (type.dims > 0) {
       if (v.t !== 'array') throw new PseudoError(line, `「${name}」は配列型ですが、配列でない値を代入しようとしました`)
+      const inner: TypeSpec = { base: type.base, dims: (type.dims - 1) as 0 | 1 }
+      for (let i = 0; i < v.v.length; i++) {
+        const el = v.v[i]
+        // 二次元配列の行・一次元配列の要素
+        v.v[i] = type.dims === 2 && el.t !== 'array' && el.t !== 'undef' ? this.coerce({ base: type.base, dims: 0 }, el, line, name) : this.coerce(type.dims === 2 && el.t === 'array' ? inner : { base: type.base, dims: 0 }, el, line, name)
+      }
       return v
     }
-    if (type.base === '実数型' && v.t === 'int') return { t: 'real', v: v.v }
-    if (type.base === '整数型' && v.t === 'real') {
-      if (Number.isInteger(v.v)) return { t: 'int', v: v.v }
-      throw new PseudoError(line, `整数型の「${name}」に実数 ${formatValue(v)} は代入できません`)
+    return this.coerceScalar(type.base, v, line, name)
+  }
+
+  private coerceScalar(base: TypeSpec['base'], v: Value, line: number, name: string): Value {
+    if (v.t === 'undef') return v
+    switch (base) {
+      case '実数型':
+        if (v.t === 'int') return { t: 'real', v: v.v }
+        if (v.t === 'real') return v
+        break
+      case '整数型':
+        if (v.t === 'int') return v
+        if (v.t === 'real') {
+          if (Number.isInteger(v.v)) return { t: 'int', v: v.v }
+          throw new PseudoError(line, `整数型の「${name}」に実数 ${formatValue(v)} は代入できません`)
+        }
+        break
+      case '文字列型':
+      case '文字型':
+        if (v.t === 'str') return v
+        break
+      case '論理型':
+        if (v.t === 'bool') return v
+        break
     }
-    return v
+    throw new PseudoError(line, `${base}の「${name}」に ${formatValue(v)} は代入できません`)
+  }
+
+  /** 添字付きの代入先・末尾への追加先の、もとの変数の宣言の型（a[i] なら a の型） */
+  private rootType(e: Expr, line: number): { type: TypeSpec | null; name: string } | null {
+    let cur = e
+    while (cur.k === 'index') cur = cur.target
+    if (cur.k !== 'var') return null
+    return { type: this.lookup(cur.name, line).type, name: cur.name }
   }
 
   // ---------- 実行 ----------
@@ -192,7 +236,10 @@ export class Interpreter {
         yield this.snapshot(s.line)
         const arr = yield* this.eval(s.target, s.line)
         if (arr.t !== 'array') throw new PseudoError(s.line, '末尾に追加できるのは配列だけです')
-        arr.v.push(yield* this.eval(s.value, s.line))
+        let item = yield* this.eval(s.value, s.line)
+        const root = this.rootType(s.target, s.line)
+        if (root?.type && root.type.dims === 1) item = this.coerceScalar(root.type.base, item, s.line, root.name)
+        arr.v.push(item)
         return
       }
       case 'output': {
@@ -270,8 +317,11 @@ export class Interpreter {
       if (arr.t !== 'array') throw new PseudoError(line, '配列でない値に添字を付けています')
       const i = idx[idx.length - 1]
       if (i < 1 || i > arr.v.length) throw new PseudoError(line, `添字 ${i} は配列の範囲（1〜${arr.v.length}）の外です`)
-      // 要素の型は配列の宣言から推し量れないので、そのまま入れる
-      arr.v[i - 1] = v
+      // もとの配列の宣言の型に合わせる（一次元の要素、二次元の a[i, j]）
+      const root = this.rootType(target, line)
+      let value = v
+      if (root?.type && root.type.dims > 0 && idx.length >= root.type.dims) value = this.coerceScalar(root.type.base, v, line, root.name)
+      arr.v[i - 1] = value
       return
     }
     throw new PseudoError(line, '代入先が不正です')
@@ -412,7 +462,7 @@ export class Interpreter {
       throw new PseudoError(line, `手続・関数「${name}」は定義されていません`)
     }
     if (args.length !== f.params.length) throw new PseudoError(line, `「${name}」の引数の数が違います（${f.params.length}個必要）`)
-    const frame: Frame = { name: `${name}(${args.map(formatValue).join(', ')})`, vars: new Map(), order: [] }
+    const frame: Frame = { name: `${name}(${args.map((a) => formatValue(a)).join(', ')})`, vars: new Map(), order: [] }
     f.params.forEach((p, i) => this.declare(frame, p.name, p.type, this.coerce(p.type, args[i], line, p.name), line))
     if (this.stack.length > 200) throw new PseudoError(line, '呼出しが深すぎます（再帰が止まらない可能性）')
     this.stack.push(frame)
