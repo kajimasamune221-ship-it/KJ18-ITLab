@@ -374,7 +374,7 @@ export default function SqlPlayground() {
                 <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[13px] dark:border-slate-600 dark:bg-slate-900">
                   {i + 1}. {s}
                 </span>
-                {i < EVAL_ORDER.length - 1 && <span aria-hidden className="text-slate-400">→</span>}
+                {i < EVAL_ORDER.length - 1 && <span aria-hidden className="text-slate-500 dark:text-slate-400">→</span>}
               </li>
             ))}
           </ol>

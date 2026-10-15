@@ -8,7 +8,7 @@ export default function TermCard({ term }: { term: Term }) {
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-xs font-bold text-teal-700 dark:text-teal-300">用語</span>
         <span className="text-lg font-bold">{term.term}</span>
-        {term.reading && <span className="text-xs text-slate-500">{term.reading}</span>}
+        {term.reading && <span className="text-xs text-slate-500 dark:text-slate-400">{term.reading}</span>}
         {term.en && <span className="text-sm text-slate-500 dark:text-slate-400">{term.en}</span>}
         {term.new && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200">新制度で追加</span>

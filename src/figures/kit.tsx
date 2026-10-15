@@ -64,7 +64,7 @@ export function Svg({ w, h, title, children, minWidth = 560 }: { w: number; h: n
         {children}
       </svg>
       </div>
-      <p className="mt-1 text-center text-[11px] text-slate-400 sm:hidden" aria-hidden>
+      <p className="mt-1 text-center text-[11px] text-slate-500 dark:text-slate-400 sm:hidden" aria-hidden>
         ← 図は横にスクロールできます →
       </p>
     </div>

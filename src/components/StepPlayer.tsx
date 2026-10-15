@@ -51,7 +51,7 @@ export default function StepPlayer({ steps, children }: Props) {
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
       <div
-        className="outline-none"
+        className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') go(step + 1)
@@ -111,7 +111,7 @@ export default function StepPlayer({ steps, children }: Props) {
             ))}
           </div>
         </div>
-        {reduced && <p className="mt-2 text-xs text-slate-500">動きを減らす設定のため、コマ送りで表示しています。</p>}
+        {reduced && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">動きを減らす設定のため、コマ送りで表示しています。</p>}
       </div>
     </MotionConfig>
   )

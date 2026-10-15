@@ -5,6 +5,7 @@ import { chapterTestOf, lessonsOf } from '../lib/data'
 import { getCompletedLessons } from '../lib/storage'
 import LevelBadges from '../components/LevelBadges'
 import { useLevel } from '../lib/useLevel'
+import { LEVEL_LABEL } from '../lib/types'
 
 /** 章一覧：大分類 → 中分類 → 小分類（レッスン）のツリー */
 export default function ChaptersPage() {
@@ -30,14 +31,14 @@ export default function ChaptersPage() {
                   <li key={chu.no} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-bold">
-                        <span className="mr-1 text-sm text-slate-500">中分類{chu.no}</span>
+                        <span className="mr-1 text-sm text-slate-500 dark:text-slate-400">中分類{chu.no}</span>
                         {chu.name}
                       </h3>
                       <LevelBadges levels={chu.levels} compact />
                     </div>
-                    {!chu.levels.includes(level) && <p className="mt-1 text-xs text-slate-500">選択中のレベル（ITパスポート）の出題範囲外です。</p>}
+                    {!chu.levels.includes(level) && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">選択中のレベル（{LEVEL_LABEL[level]}）の出題範囲外です。</p>}
                     {lessons.length === 0 ? (
-                      <p className="mt-2 text-sm text-slate-400">準備中</p>
+                      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">準備中</p>
                     ) : (
                       <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
                         {lessons.map((l) => {
@@ -45,7 +46,7 @@ export default function ChaptersPage() {
                           return (
                             <li key={l.id}>
                               <Link to={`/lesson/${l.id}`} className={`flex items-center gap-3 py-2.5 hover:text-teal-700 ${forLevel ? '' : 'opacity-60'}`}>
-                                <span className="w-10 shrink-0 text-xs text-slate-500">小{l.ref.shobunrui}</span>
+                                <span className="w-10 shrink-0 text-xs text-slate-500 dark:text-slate-400">小{l.ref.shobunrui}</span>
                                 <span className="min-w-0 flex-1">
                                   <span className="block text-[15px]">{l.title}</span>
                                   <LevelBadges levels={l.levels} compact />
@@ -73,7 +74,7 @@ export default function ChaptersPage() {
           </section>
         )
       })}
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         ※ 大分類・中分類はシラバス案（Ver.0.1）の体系です。小分類は、中分類15・16・17・18・23 以外は確認できていないため仮置きです（シラバスの改訂に合わせて更新します）。
       </p>
     </div>

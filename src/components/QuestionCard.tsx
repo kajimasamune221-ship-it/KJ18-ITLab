@@ -45,7 +45,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
             {LEVEL_LABEL[lv]}
           </span>
         ))}
-        <span className="text-slate-400">{'★'.repeat(q.difficulty)}</span>
+        <span className="text-slate-500 dark:text-slate-400">{'★'.repeat(q.difficulty)}</span>
         {q.new && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200">新制度</span>}
       </header>
 
@@ -131,7 +131,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
 
       {q.format === 'order' && q.choices && (
         <div className="mt-4 space-y-3">
-          <p className="text-sm text-slate-500">正しい順にタップしてください（もう一度タップで取り消し）</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">正しい順にタップしてください（もう一度タップで取り消し）</p>
           <div className="flex flex-wrap gap-2">
             {q.choices.map((c, i) => {
               const pos = order.indexOf(i)
@@ -175,7 +175,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
             )}
           </p>
           <Markdown md={q.explanation} className="text-sm sm:text-[15px]" />
-          {typeof q.source === 'object' && <p className="mt-2 text-xs text-slate-500">出典：{q.source.ipa}</p>}
+          {typeof q.source === 'object' && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">出典：{q.source.ipa}</p>}
         </section>
       )}
 

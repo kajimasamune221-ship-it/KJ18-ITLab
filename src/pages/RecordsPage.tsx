@@ -76,7 +76,7 @@ export default function RecordsPage() {
               <tr key={s.key} className="border-t border-slate-100 dark:border-slate-800">
                 <th className="py-1.5 text-left font-normal">{s.label}</th>
                 <td className="py-1.5 text-right tabular-nums">{s.answered ? `${Math.round((s.correct / s.answered) * 100)}%` : '—'}</td>
-                <td className="w-20 py-1.5 text-right text-xs text-slate-500 tabular-nums">{s.answered}問</td>
+                <td className="w-20 py-1.5 text-right text-xs text-slate-500 dark:text-slate-400 tabular-nums">{s.answered}問</td>
               </tr>
             ))}
           </tbody>
@@ -116,10 +116,10 @@ export default function RecordsPage() {
                 <Link to={`/mock/result/${r.id}`} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 dark:bg-slate-900">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold">{modeDef(r.mode).label}</span>
-                    <span className="text-xs text-slate-500">{new Date(r.finishedAt).toLocaleDateString('ja-JP')}</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{new Date(r.finishedAt).toLocaleDateString('ja-JP')}</span>
                   </span>
                   <span className="tabular-nums">{Math.round((r.correctIds.length / Math.max(1, r.questionIds.length)) * 100)}%</span>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                 </Link>
               </li>
             ))}
@@ -193,10 +193,10 @@ function Tile({ label, value }: { label: string; value: string }) {
  */
 function Radar({ stats }: { stats: Stat[] }) {
   const [hover, setHover] = useState<number | null>(null)
-  const W = 360
-  const H = 320
+  const W = 520
+  const H = 380
   const cx = W / 2
-  const cy = H / 2 + 6
+  const cy = H / 2 + 8
   const R = 112
   const n = stats.length
   const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n
@@ -222,16 +222,23 @@ function Radar({ stats }: { stats: Stat[] }) {
       <polygon points={poly} fill="var(--fig-accent)" fillOpacity={0.12} stroke="var(--fig-accent)" strokeWidth={2} strokeLinejoin="round" />
       {stats.map((s, i) => {
         const [x, y] = pt(i, R * rate(s))
-        const [lx, ly] = pt(i, R + 26)
+        const [lx, ly0] = pt(i, R + 18)
         const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'
+        // 長い分野名は「・」で2行に分ける（左右で切れないように）
+        const lines = s.label.length > 6 && s.label.includes('・') ? [s.label.slice(0, s.label.indexOf('・') + 1), s.label.slice(s.label.indexOf('・') + 1)] : [s.label]
+        const ly = ly0 + (ly0 < cy - R * 0.5 ? -(lines.length - 1) * 13 : 0)
         return (
           <g key={s.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}>
             <circle cx={x} cy={y} r={14} fill="transparent" />
             <circle cx={x} cy={y} r={4.5} fill="var(--fig-accent)" stroke="var(--fig-bg)" strokeWidth={2} />
-            <text x={lx} y={ly} textAnchor={anchor} fontSize={11} fill="var(--fig-fg)">
-              {s.label}
+            <text x={lx} y={ly} textAnchor={anchor} fontSize={12} fill="var(--fig-fg)">
+              {lines.map((t, k) => (
+                <tspan key={k} x={lx} dy={k === 0 ? 0 : 14}>
+                  {t}
+                </tspan>
+              ))}
             </text>
-            <text x={lx} y={ly + 13} textAnchor={anchor} fontSize={10} fill="var(--fig-muted)">
+            <text x={lx} y={ly + 14 * lines.length} textAnchor={anchor} fontSize={11} fill="var(--fig-muted)">
               {s.answered ? `${Math.round(rate(s) * 100)}%` : '—'}
             </text>
             <title>{`${s.label}：${s.answered ? `${Math.round(rate(s) * 100)}%（${s.correct}/${s.answered}問）` : 'まだ解いていない'}`}</title>

@@ -39,7 +39,7 @@ export default function Layout() {
           <Link to="/" className="flex items-center gap-2">
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-8 w-8" />
             <span className="font-bold tracking-tight">
-              ITLab <span className="hidden text-sm font-normal text-slate-500 md:inline">IT国家試験 学習ラボ</span>
+              ITLab <span className="hidden text-sm font-normal text-slate-500 dark:text-slate-400 md:inline">IT国家試験 学習ラボ</span>
             </span>
           </Link>
           <nav className="hidden gap-0.5 sm:flex">

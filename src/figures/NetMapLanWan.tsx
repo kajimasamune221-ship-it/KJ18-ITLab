@@ -96,7 +96,7 @@ export default function NetMapLanWan({ step }: FigureProps) {
       </Svg>
       <p className="mt-1 text-center text-sm font-bold text-teal-800 dark:text-teal-300">
         {PART_NOTE[focus]}
-        <span className="ml-2 text-xs font-normal text-slate-500">（図の各部分をタップすると強調できます）</span>
+        <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">（図の各部分をタップすると強調できます）</span>
       </p>
     </div>
   )

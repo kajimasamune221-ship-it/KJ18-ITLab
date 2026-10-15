@@ -64,7 +64,7 @@ export default function QuizPage() {
     return (
       <div className="py-12 text-center">
         <h1 className="text-lg font-bold">{set.title}</h1>
-        <p className="mt-3 text-slate-500">いま出題する問題はありません。</p>
+        <p className="mt-3 text-slate-500 dark:text-slate-400">いま出題する問題はありません。</p>
         <Link to={set.backTo} className="mt-6 inline-block text-teal-700 underline dark:text-teal-300">
           {set.backLabel}
         </Link>
@@ -81,11 +81,11 @@ export default function QuizPage() {
       <div className="space-y-5">
         <h1 className="text-lg font-bold">{set.title}</h1>
         <div className="rounded-2xl bg-white p-6 text-center dark:bg-slate-900">
-          <p className="text-sm text-slate-500">結果</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">結果</p>
           <p className="text-4xl font-bold">
-            {correct} <span className="text-xl text-slate-400">/ {questions.length}</span>
+            {correct} <span className="text-xl text-slate-500 dark:text-slate-400">/ {questions.length}</span>
           </p>
-          <p className="mt-1 text-sm text-slate-500">正答率 {Math.round((correct / questions.length) * 100)}%</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">正答率 {Math.round((correct / questions.length) * 100)}%</p>
           {correct < questions.length && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">間違えた問題は復習に追加しました（明日から出題）。</p>}
         </div>
         <ol className="space-y-2">
@@ -96,7 +96,7 @@ export default function QuizPage() {
               ) : (
                 <XCircle aria-label="不正解" className="h-5 w-5 shrink-0 text-red-600" />
               )}
-              <span className="text-slate-500">問{i + 1}</span>
+              <span className="text-slate-500 dark:text-slate-400">問{i + 1}</span>
               <span className="line-clamp-2 flex-1">{x.stem.replace(/\*\*|`/g, '')}</span>
             </li>
           ))}
@@ -128,7 +128,7 @@ export default function QuizPage() {
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index + 1}>
             <div className="h-full bg-teal-600 transition-all" style={{ width: `${((index + (answered ? 1 : 0)) / questions.length) * 100}%` }} />
           </div>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-slate-500 dark:text-slate-400">
             {index + 1}/{questions.length}
           </span>
         </div>

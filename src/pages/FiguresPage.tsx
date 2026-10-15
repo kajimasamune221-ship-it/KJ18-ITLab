@@ -56,7 +56,7 @@ export default function FiguresPage() {
                 <span className="block font-bold">{n}</span>
                 <span className="line-clamp-1 text-xs text-slate-500 dark:text-slate-400">{FIGURE_SPECS[n].desc}</span>
               </span>
-              {!done.has(n) && <span className="shrink-0 text-xs text-slate-400">準備中</span>}
+              {!done.has(n) && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">準備中</span>}
             </Link>
           </li>
         ))}

@@ -32,7 +32,7 @@ export default function LongformPage() {
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">事例の本文を読み、組になった設問に答えます。目安は1問{MIN_PER_QUESTION}分です。</p>
       </div>
       {all.length === 0 ? (
-        <p className="text-sm text-slate-500">準備中です。</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">準備中です。</p>
       ) : (
         <ul className="space-y-2">
           {all.map((g) => (
@@ -40,11 +40,11 @@ export default function LongformPage() {
               <Link to={`/longform/${g.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-teal-500 dark:border-slate-700 dark:bg-slate-900">
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold">{g.title}</span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     {findChubunrui(g.qs[0].ref.chubunrui)?.name}・{g.qs.length}問・目安 {g.qs.length * MIN_PER_QUESTION}分
                   </span>
                 </span>
-                <ChevronRight className="h-5 w-5 text-slate-400" />
+                <ChevronRight className="h-5 w-5 text-slate-500 dark:text-slate-400" />
               </Link>
             </li>
           ))}

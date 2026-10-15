@@ -28,14 +28,14 @@ export default function ReviewPage() {
       </div>
 
       <section className="rounded-2xl border-2 border-teal-600 bg-white p-4 text-center dark:bg-slate-900">
-        <p className="text-sm text-slate-500">今日の復習</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">今日の復習</p>
         <p className="text-4xl font-bold tabular-nums">{due.length}<span className="text-lg">問</span></p>
         {due.length > 0 ? (
           <Link to="/quiz/review" className="mt-3 inline-block rounded-xl bg-teal-700 px-6 py-3 font-bold text-white">
             復習を始める
           </Link>
         ) : (
-          <p className="mt-2 text-sm text-slate-500">今日の分は終わっています。</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">今日の分は終わっています。</p>
         )}
       </section>
 
@@ -69,7 +69,7 @@ export default function ReviewPage() {
             </ul>
           </>
         ) : (
-          <p className="text-sm text-slate-500">まだありません。</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">まだありません。</p>
         )}
       </section>
     </div>

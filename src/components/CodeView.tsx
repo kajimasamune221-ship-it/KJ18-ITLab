@@ -33,7 +33,7 @@ export default function CodeView({ code, current, errorLine }: { code: string; c
             data-current={isCur}
             className={`flex whitespace-pre ${isErr ? 'bg-red-100 dark:bg-red-950' : isCur ? 'bg-amber-100 dark:bg-amber-900/60' : ''}`}
           >
-            <span className="w-9 shrink-0 pr-2 text-right text-slate-400 select-none">{no}</span>
+            <span className="w-9 shrink-0 pr-2 text-right text-slate-500 dark:text-slate-400 select-none">{no}</span>
             <span className={`w-4 shrink-0 select-none ${isCur ? 'text-amber-700 dark:text-amber-300' : 'text-transparent'}`} aria-hidden>
               ▶
             </span>

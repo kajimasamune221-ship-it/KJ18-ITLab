@@ -20,6 +20,8 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
   const [call, setCall] = useState(initialCall)
   const [editing, setEditing] = useState(false)
   const [trace, setTrace] = useState<Trace>(() => traceProgram(initialCode, initialCall || undefined))
+  /** いま表示している実行結果のもとになったコードと呼出し（書き換えただけでは変わらない） */
+  const [ran, setRan] = useState({ code: initialCode, call: initialCall })
   const [idx, setIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
 
@@ -27,6 +29,7 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
     setCode(initialCode)
     setCall(initialCall)
     setTrace(traceProgram(initialCode, initialCall || undefined))
+    setRan({ code: initialCode, call: initialCall })
     setIdx(0)
   }, [initialCode, initialCall])
 
@@ -45,8 +48,11 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
     return () => clearTimeout(t)
   }, [playing, idx, total])
 
+  const stale = code !== ran.code || call.trim() !== ran.call.trim()
+
   const run = () => {
     setTrace(traceProgram(code, call.trim() || undefined))
+    setRan({ code, call: call.trim() })
     setIdx(0)
     setPlaying(false)
     setEditing(false)
@@ -83,7 +89,13 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
           className="h-72 w-full rounded-xl border-2 border-teal-600 bg-white p-3 font-mono text-sm leading-6 dark:bg-slate-900"
         />
       ) : (
-        <CodeView code={code} current={finished ? undefined : step?.line} errorLine={finished ? trace.error?.line : undefined} />
+        <CodeView code={ran.code} current={finished ? undefined : step?.line} errorLine={finished ? trace.error?.line : undefined} />
+      )}
+
+      {stale && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          書き換えた内容は、まだ実行に反映されていません。「実行し直す」を押してください。
+        </p>
       )}
 
       {(editable || editing) && (
@@ -119,7 +131,7 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
           className={`${btn} bg-teal-700! px-4 font-bold text-white! hover:bg-teal-800!`}
           onClick={() => setPlaying((p) => !p)}
           disabled={finished}
-          aria-label={playing ? '一時停止' : '自動で進める'}
+          aria-label={playing ? '停止' : '再生'}
         >
           {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           {playing ? '停止' : '再生'}
@@ -130,7 +142,7 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
         <button type="button" className={btn} onClick={() => { setIdx(total); setPlaying(false) }} disabled={finished} aria-label="最後まで実行">
           <ChevronsRight className="h-5 w-5" />
         </button>
-        <span className="ml-auto text-sm text-slate-500 tabular-nums">
+        <span className="ml-auto text-sm text-slate-500 dark:text-slate-400 tabular-nums">
           {finished ? '実行終了' : `${idx + 1} / ${total} 手目`}
         </span>
       </div>
@@ -145,7 +157,7 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
               {fi === frames.length - 1 && fi > 0 && <span className="ml-2 font-sans font-normal text-teal-700 dark:text-teal-300">実行中</span>}
             </p>
             {f.vars.length === 0 ? (
-              <p className="px-3 py-1.5 text-xs text-slate-400">変数なし</p>
+              <p className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400">変数なし</p>
             ) : (
               <table className="w-full text-sm">
                 <tbody>
@@ -154,7 +166,7 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
                     return (
                       <tr key={v.name} className={isChanged ? 'bg-amber-50 dark:bg-amber-950' : ''}>
                         <th className="w-1/4 px-3 py-1 text-left font-mono font-bold">{v.name}</th>
-                        <td className="w-1/4 px-1 py-1 text-xs text-slate-500">{v.type}</td>
+                        <td className="w-1/4 px-1 py-1 text-xs text-slate-500 dark:text-slate-400">{v.type}</td>
                         <td className="px-3 py-1 font-mono break-all">
                           {v.value}
                           {isChanged && <span className="ml-1 text-[11px] font-sans text-amber-700 dark:text-amber-300">← 変化</span>}
@@ -171,22 +183,22 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
 
       {output.length > 0 && (
         <section aria-label="出力" className="rounded-xl bg-slate-900 px-3 py-2 font-mono text-sm text-slate-100">
-          <p className="mb-1 font-sans text-xs text-slate-400">出力</p>
+          <p className="mb-1 font-sans text-xs text-slate-500 dark:text-slate-400">出力</p>
           {output.map((o, i) => (
             <div key={i}>{o}</div>
           ))}
         </section>
       )}
 
-      {finished && trace.result && call.trim() && (
+      {finished && trace.result && ran.call.trim() && (
         <p className="rounded-lg bg-green-50 px-3 py-2 text-sm dark:bg-green-950">
-          <span className="font-mono">{call}</span> の戻り値：<span className="font-mono font-bold">{formatValue(trace.result.value)}</span>
+          <span className="font-mono">{ran.call}</span> の戻り値：<span className="font-mono font-bold">{formatValue(trace.result.value)}</span>
         </p>
       )}
       {trace.error && (finished || total === 0) && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">エラー：{trace.error.message}</p>
       )}
-      {trace.truncated && <p className="text-xs text-slate-500">手数が多いため {total} 手目までを表示しています。</p>}
+      {trace.truncated && <p className="text-xs text-slate-500 dark:text-slate-400">手数が多いため {total} 手目までを表示しています。</p>}
     </div>
   )
 }

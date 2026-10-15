@@ -101,7 +101,7 @@ function MockHome() {
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{m.label}</p>
                   <p className="text-sm text-slate-500 dark:text-slate-400">{m.sub}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     出題できる問題：{n}問{short && `（${m.count}問に足りないため、ある分だけで実施）`}
                   </p>
                 </div>
@@ -144,12 +144,12 @@ function MockHome() {
                 <Link to={`/mock/result/${r.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-teal-500 dark:border-slate-700 dark:bg-slate-900">
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">{modeDef(r.mode).label}</span>
-                    <span className="text-xs text-slate-500">{new Date(r.finishedAt).toLocaleString('ja-JP')}</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{new Date(r.finishedAt).toLocaleString('ja-JP')}</span>
                   </span>
                   <span className="text-lg font-bold tabular-nums">
                     {r.correctIds.length}/{r.questionIds.length}
                   </span>
-                  <ChevronRight className="h-5 w-5 text-slate-400" />
+                  <ChevronRight className="h-5 w-5 text-slate-500 dark:text-slate-400" />
                 </Link>
               </li>
             ))}
@@ -280,7 +280,7 @@ function MockRun() {
           <span className="text-sm tabular-nums">
             問{session.current + 1} / {questions.length}
           </span>
-          <span className="text-xs text-slate-500">（解答済 {answeredCount}）</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">（解答済 {answeredCount}）</span>
           <button
             type="button"
             onClick={() => setPanel((p) => !p)}
@@ -298,7 +298,7 @@ function MockRun() {
 
       {panel && (
         <section ref={panelRef} aria-label="問題一覧" className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-          <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+          <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span>■ 解答済</span>
             <span>□ 未解答</span>
             <span>⚑ 見直し</span>
@@ -395,7 +395,7 @@ function ExamQuestion({ q, no, answer, onAnswer }: { q: Question; no: number; an
   const [text, setText] = useState(typeof answer === 'string' ? answer : '')
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-900">
-      <p className="mb-2 text-sm font-bold text-slate-500">問{no}</p>
+      <p className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">問{no}</p>
       {q.passage && <Markdown md={q.passage} className="mb-3 rounded-xl bg-slate-50 p-3 text-[15px] dark:bg-slate-950" />}
       <Markdown md={q.stem} className="text-[15px] sm:text-base" />
       {q.program && (
@@ -483,7 +483,7 @@ function MockResultView({ id }: { id: string }) {
           </Link>
         </p>
         <h1 className="text-xl font-bold">{def.label} の結果</h1>
-        <p className="text-xs text-slate-500">{new Date(r.finishedAt).toLocaleString('ja-JP')}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{new Date(r.finishedAt).toLocaleString('ja-JP')}</p>
       </div>
       <section className="rounded-2xl bg-white p-5 text-center dark:bg-slate-900">
         <p className="text-4xl font-bold tabular-nums">
@@ -497,7 +497,7 @@ function MockResultView({ id }: { id: string }) {
               ? `合格の目安（6割）まであと少し（あと${gap}問）`
               : `合格の目安（6割）まであと${gap}問`}
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           所要 {minutes}分／制限 {def.minutes}分{r.timeUp ? '（時間切れ）' : ''}
         </p>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">※ 本番の採点は配点・IRT 方式によるため、正答率とは一致しません。</p>
@@ -549,10 +549,10 @@ function MockResultView({ id }: { id: string }) {
                   ) : (
                     <XCircle aria-label={a === undefined ? '未解答' : '不正解'} className="h-5 w-5 shrink-0 text-red-600" />
                   )}
-                  <span className="w-10 shrink-0 text-slate-500">問{i + 1}</span>
+                  <span className="w-10 shrink-0 text-slate-500 dark:text-slate-400">問{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2">{q.stem.replace(/\*\*|`/g, '')}</span>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       {chu?.name}
                       {a === undefined && '・未解答'}
                     </span>

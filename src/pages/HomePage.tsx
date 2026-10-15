@@ -48,7 +48,7 @@ export default function HomePage() {
               }`}
             >
               <span className="flex items-baseline gap-2">
-                <span className="text-xs font-bold text-slate-500">{LEVEL_SHORT[l]}</span>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{LEVEL_SHORT[l]}</span>
                 <span className="font-bold">{LEVEL_LABEL[l]}</span>
                 {level === l && <span className="ml-auto text-xs font-bold text-teal-700 dark:text-teal-300">選択中</span>}
               </span>
@@ -74,7 +74,7 @@ export default function HomePage() {
             <span className="block text-sm text-slate-500 dark:text-slate-400">今日の復習</span>
             <span className="text-2xl font-bold">{due}</span> 問
           </span>
-          <ChevronRight className="h-5 w-5 text-slate-400" />
+          <ChevronRight className="h-5 w-5 text-slate-500 dark:text-slate-400" />
         </Link>
         <Link
           to={nextLesson ? `/lesson/${nextLesson.id}` : '/chapters'}
@@ -85,7 +85,7 @@ export default function HomePage() {
             <span className="block text-sm text-slate-500 dark:text-slate-400">{nextLesson ? '次のレッスン' : '章一覧'}</span>
             <span className="block truncate font-bold">{nextLesson ? nextLesson.title : 'すべてのレッスンを見る'}</span>
           </span>
-          <ChevronRight className="h-5 w-5 text-slate-400" />
+          <ChevronRight className="h-5 w-5 text-slate-500 dark:text-slate-400" />
         </Link>
       </section>
 
@@ -111,7 +111,7 @@ function ToolLink({ to, icon: Icon, title, sub }: { to: string; icon: LucideIcon
         <span className="block font-bold">{title}</span>
         <span className="block text-xs text-slate-500 dark:text-slate-400">{sub}</span>
       </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+      <ChevronRight className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
     </Link>
   )
 }

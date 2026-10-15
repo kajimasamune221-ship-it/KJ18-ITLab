@@ -47,7 +47,7 @@ export default function GlossaryPage() {
       </div>
       <div className="space-y-2">
         <label className="flex items-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 focus-within:border-teal-600 dark:border-slate-600 dark:bg-slate-900">
-          <Search className="h-5 w-5 text-slate-400" />
+          <Search className="h-5 w-5 text-slate-500 dark:text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="用語・読み・英語・説明で検索" aria-label="用語を検索" className="min-w-0 flex-1 bg-transparent outline-none" />
         </label>
         <label className="flex items-center gap-2 text-sm">
@@ -55,14 +55,14 @@ export default function GlossaryPage() {
           新制度で追加された用語だけ
         </label>
       </div>
-      <p className="text-sm text-slate-500">{shown.length}件</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{shown.length}件</p>
       <ul className="space-y-2">
         {shown.map((e) => (
           <li key={e.term} className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
             <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-bold">{e.term}</span>
-              {e.reading && <span className="text-xs text-slate-500">{e.reading}</span>}
-              {e.en && <span className="text-xs text-slate-500">{e.en}</span>}
+              {e.reading && <span className="text-xs text-slate-500 dark:text-slate-400">{e.reading}</span>}
+              {e.en && <span className="text-xs text-slate-500 dark:text-slate-400">{e.en}</span>}
               {e.isNew && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200">新制度で追加</span>}
             </p>
             <p className="mt-1 text-sm leading-relaxed">{e.desc}</p>
