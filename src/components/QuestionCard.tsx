@@ -14,19 +14,21 @@ interface Props {
   label?: string
   /** 解答した瞬間に呼ばれる（記録・復習キュー登録は呼び出し側で行う） */
   onAnswered?: (correct: boolean, response: Response) => void
+  /** 見直し表示（模試の結果など）。response が null なら未解答として正答と解説だけを出す */
+  review?: { response: Response | null }
 }
 
 /**
  * 1問分の表示と採点。即時採点し、4択は全選択肢に「なぜ正しい／誤りか」を出す。
  * key に問題IDを渡して使う（問題が変わったら状態をリセットするため）
  */
-export default function QuestionCard({ question: q, label, onAnswered }: Props) {
-  const [response, setResponse] = useState<Response | null>(null)
-  const [input, setInput] = useState('')
+export default function QuestionCard({ question: q, label, onAnswered, review }: Props) {
+  const [response, setResponse] = useState<Response | null>(review ? review.response : null)
+  const [input, setInput] = useState(review && typeof review.response === 'string' ? review.response : '')
   const [order, setOrder] = useState<number[]>([])
   const [showTracer, setShowTracer] = useState(false)
-  const answered = response !== null
-  const correct = answered && isCorrect(q, response)
+  const answered = response !== null || !!review
+  const correct = response !== null && isCorrect(q, response)
 
   const submit = (r: Response) => {
     if (answered) return
@@ -165,7 +167,7 @@ export default function QuestionCard({ question: q, label, onAnswered }: Props) 
         >
           <p className={`mb-2 flex items-center gap-2 font-bold ${correct ? 'text-green-800 dark:text-green-300' : 'text-red-800 dark:text-red-300'}`}>
             {correct ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
-            {correct ? '正解' : '不正解'}
+            {correct ? '正解' : response === null ? '未解答' : '不正解'}
             {q.format !== 'choice4' && (
               <span className="font-normal text-slate-700 dark:text-slate-300">
                 （正答：{Array.isArray(q.answer) ? q.answer.map((i) => q.choices?.[i]).join(' → ') : String(q.answer)}）

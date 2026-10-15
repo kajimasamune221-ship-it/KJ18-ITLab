@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronRight, RotateCcw } from 'lucide-react'
+import { BookOpen, ChevronRight, Code2, Images, Library, RotateCcw, Timer, type LucideIcon } from 'lucide-react'
 import { LESSONS, QUESTIONS } from '../lib/data'
 import { dueReviewIds, getAnswerLog, getCompletedLessons } from '../lib/storage'
 import { LEVELS, LEVEL_LABEL, type Level } from '../lib/types'
@@ -36,19 +36,22 @@ export default function HomePage() {
         <h2 id="level-h" className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">
           目標レベル
         </h2>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="space-y-2">
           {LEVELS.map((l) => (
             <button
               key={l}
               type="button"
               onClick={() => setLevel(l)}
               aria-pressed={level === l}
-              className={`rounded-xl border-2 p-3 text-left transition-colors ${
+              className={`block w-full rounded-xl border-2 p-3 text-left transition-colors ${
                 level === l ? 'border-teal-600 bg-teal-50 dark:bg-teal-950' : 'border-slate-200 bg-white hover:border-teal-400 dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
-              <span className="text-xs font-bold text-slate-500">{LEVEL_SHORT[l]}</span>
-              <span className="block font-bold">{LEVEL_LABEL[l]}</span>
+              <span className="flex items-baseline gap-2">
+                <span className="text-xs font-bold text-slate-500">{LEVEL_SHORT[l]}</span>
+                <span className="font-bold">{LEVEL_LABEL[l]}</span>
+                {level === l && <span className="ml-auto text-xs font-bold text-teal-700 dark:text-teal-300">選択中</span>}
+              </span>
               <span className="block text-xs text-slate-500 dark:text-slate-400">{LEVEL_DESC[l]}</span>
             </button>
           ))}
@@ -61,9 +64,9 @@ export default function HomePage() {
         <Stat label="正答率（直近）" value={answered.length ? `${Math.round((correctNow / answered.length) * 100)}%` : '—'} />
       </section>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <section className="space-y-3">
         <Link
-          to="/quiz/review"
+          to="/review"
           className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 hover:border-teal-500 dark:border-slate-700 dark:bg-slate-900"
         >
           <RotateCcw className="h-8 w-8 shrink-0 text-amber-600" />
@@ -85,7 +88,30 @@ export default function HomePage() {
           <ChevronRight className="h-5 w-5 text-slate-400" />
         </Link>
       </section>
+
+      <section aria-labelledby="tools-h" className="space-y-2">
+        <h2 id="tools-h" className="text-sm font-bold text-slate-500 dark:text-slate-400">
+          道具
+        </h2>
+        <ToolLink to="/mock" icon={Timer} title="模擬試験" sub="本番と同じ問題数・時間で解く" />
+        <ToolLink to="/tracer" icon={Code2} title="擬似言語トレーサ" sub="科目B のプログラムを1行ずつ実行して変数を追う" />
+        <ToolLink to="/glossary" icon={Library} title="用語辞典" sub="レッスンの用語を検索。新制度で追加された用語で絞り込み" />
+        <ToolLink to="/figures" icon={Images} title="図解ギャラリー" sub="アニメーションと計算ツールの一覧" />
+      </section>
     </div>
+  )
+}
+
+function ToolLink({ to, icon: Icon, title, sub }: { to: string; icon: LucideIcon; title: string; sub: string }) {
+  return (
+    <Link to={to} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-teal-500 dark:border-slate-700 dark:bg-slate-900">
+      <Icon className="h-6 w-6 shrink-0 text-teal-700 dark:text-teal-300" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">{title}</span>
+        <span className="block text-xs text-slate-500 dark:text-slate-400">{sub}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+    </Link>
   )
 }
 

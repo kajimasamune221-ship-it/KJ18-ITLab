@@ -1,0 +1,546 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CheckCircle2, ChevronLeft, ChevronRight, Flag, LayoutGrid, Timer, XCircle } from 'lucide-react'
+import { QUESTIONS, getQuestion, getQuestions } from '../lib/data'
+import { MOCK_MODES, buildMock, modeDef, poolOf } from '../lib/mock'
+import {
+  addMockResult,
+  clearMockSession,
+  getMockHistory,
+  getMockSession,
+  recordAnswer,
+  saveMockSession,
+  type MockMode,
+  type MockResult,
+  type MockSession,
+} from '../lib/storage'
+import { isCorrect } from '../lib/grading'
+import { CHOICE_LABELS, type Question } from '../lib/types'
+import { CHUBUNRUI, DAIBUNRUI, findChubunrui } from '../data/syllabus'
+import Markdown from '../components/Markdown'
+import CodeView from '../components/CodeView'
+import FigureView from '../components/FigureView'
+import QuestionCard from '../components/QuestionCard'
+import NotFoundPage from './NotFoundPage'
+
+/** /mock・/mock/run・/mock/result/:id をまとめて受け持つ */
+export default function MockPage() {
+  const { view, id } = useParams()
+  if (!view) return <MockHome />
+  if (view === 'run') return <MockRun />
+  if (view === 'result' && id) return <MockResultView id={id} />
+  return <NotFoundPage />
+}
+
+// ---------------------------------------------------------------- モード選択
+
+function MockHome() {
+  const navigate = useNavigate()
+  const session = getMockSession()
+  const history = getMockHistory()
+  const [confirmMode, setConfirmMode] = useState<MockMode | null>(null)
+
+  const start = (mode: MockMode) => {
+    const qs = buildMock(mode, QUESTIONS)
+    const now = Date.now()
+    const s: MockSession = {
+      id: `m${now}`,
+      mode,
+      questionIds: qs.map((q) => q.id),
+      answers: {},
+      flags: [],
+      current: 0,
+      startedAt: now,
+      deadline: now + modeDef(mode).minutes * 60 * 1000,
+    }
+    saveMockSession(s)
+    navigate('/mock/run')
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold">模擬試験</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          本番と同じ問題数・時間で解きます。解答中は正誤を表示せず、終了後にまとめて採点します。途中で画面を閉じても、時間内なら続きから再開できます。
+        </p>
+      </div>
+
+      {session && (
+        <section className="rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 dark:bg-amber-950">
+          <p className="font-bold">解答途中の模擬試験があります</p>
+          <p className="mt-1 text-sm">
+            {modeDef(session.mode).label}・{Object.keys(session.answers).length}/{session.questionIds.length}問 解答済み
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to="/mock/run" className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
+              続きから再開
+            </Link>
+            <button
+              type="button"
+              className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600"
+              onClick={() => {
+                clearMockSession()
+                navigate(0)
+              }}
+            >
+              破棄する
+            </button>
+          </div>
+        </section>
+      )}
+
+      <ul className="space-y-3">
+        {MOCK_MODES.map((m) => {
+          const n = poolOf(m.mode, QUESTIONS).length
+          const short = n < m.count
+          return (
+            <li key={m.mode} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-start gap-3">
+                <Timer className="mt-0.5 h-6 w-6 shrink-0 text-teal-700 dark:text-teal-300" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">{m.label}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{m.sub}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    出題できる問題：{n}問{short && `（${m.count}問に足りないため、ある分だけで実施）`}
+                  </p>
+                </div>
+              </div>
+              {confirmMode === m.mode ? (
+                <div className="mt-3 rounded-xl bg-slate-100 p-3 text-sm dark:bg-slate-800">
+                  <p>
+                    {Math.min(n, m.count)}問・{m.minutes}分で始めます。{session ? '解答途中の模擬試験は破棄されます。' : ''}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" disabled={n === 0} onClick={() => start(m.mode)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white disabled:opacity-40">
+                      開始する
+                    </button>
+                    <button type="button" onClick={() => setConfirmMode(null)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
+                      やめる
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={n === 0}
+                  onClick={() => setConfirmMode(m.mode)}
+                  className="mt-3 w-full rounded-xl border-2 border-teal-700 px-4 py-2 font-bold text-teal-800 disabled:opacity-40 dark:text-teal-300"
+                >
+                  この形式で受ける
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      {history.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">これまでの結果</h2>
+          <ul className="space-y-2">
+            {history.map((r) => (
+              <li key={r.id}>
+                <Link to={`/mock/result/${r.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 hover:border-teal-500 dark:border-slate-700 dark:bg-slate-900">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{modeDef(r.mode).label}</span>
+                    <span className="text-xs text-slate-500">{new Date(r.finishedAt).toLocaleString('ja-JP')}</span>
+                  </span>
+                  <span className="text-lg font-bold tabular-nums">
+                    {r.correctIds.length}/{r.questionIds.length}
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-slate-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- 解答中
+
+function useNow(intervalMs: number) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(t)
+  }, [intervalMs])
+  return now
+}
+
+function formatRemain(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  return `${h > 0 ? `${h}:` : ''}${String(m).padStart(h > 0 ? 2 : 1, '0')}:${String(sec).padStart(2, '0')}`
+}
+
+function finishSession(s: MockSession, timeUp: boolean): MockResult {
+  const qs = getQuestions(s.questionIds)
+  const correctIds: string[] = []
+  for (const q of qs) {
+    const a = s.answers[q.id]
+    const ok = a !== undefined && isCorrect(q, a)
+    if (ok) correctIds.push(q.id)
+    if (a !== undefined) recordAnswer(q.id, ok)
+  }
+  const r: MockResult = { id: s.id, mode: s.mode, startedAt: s.startedAt, finishedAt: Date.now(), questionIds: s.questionIds, answers: s.answers, correctIds, timeUp }
+  addMockResult(r)
+  clearMockSession()
+  return r
+}
+
+function MockRun() {
+  const navigate = useNavigate()
+  const [session, setSession] = useState<MockSession | null>(() => getMockSession())
+  const [panel, setPanel] = useState(false)
+  const [confirmEnd, setConfirmEnd] = useState(false)
+  const now = useNow(1000)
+  const finishedRef = useRef(false)
+
+  const questions = useMemo(() => (session ? getQuestions(session.questionIds) : []), [session?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const update = (patch: Partial<MockSession>) => {
+    setSession((s) => {
+      if (!s) return s
+      const next = { ...s, ...patch }
+      saveMockSession(next)
+      return next
+    })
+  }
+
+  const finish = (timeUp: boolean) => {
+    if (!session || finishedRef.current) return
+    finishedRef.current = true
+    const r = finishSession(session, timeUp)
+    navigate(`/mock/result/${r.id}`, { replace: true })
+  }
+
+  const remain = session ? session.deadline - now : 0
+  useEffect(() => {
+    if (session && remain <= 0) finish(true)
+  }) // 毎秒の再描画で時間切れを確かめる
+
+  if (!session || questions.length === 0)
+    return (
+      <div className="py-12 text-center">
+        <p>解答中の模擬試験はありません。</p>
+        <Link to="/mock" className="mt-4 inline-block text-teal-700 underline dark:text-teal-300">
+          模擬試験へ
+        </Link>
+      </div>
+    )
+
+  const q = questions[Math.min(session.current, questions.length - 1)]
+  const answer = session.answers[q.id]
+  const flagged = session.flags.includes(q.id)
+  const answeredCount = questions.filter((x) => session.answers[x.id] !== undefined).length
+  const def = modeDef(session.mode)
+  const lowTime = remain < 5 * 60 * 1000
+
+  const go = (i: number) => {
+    update({ current: Math.max(0, Math.min(questions.length - 1, i)) })
+    setPanel(false)
+    window.scrollTo(0, 0)
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* 上部の帯：残り時間・進み具合・一覧・終了 */}
+      <div className="sticky top-14 z-30 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 dark:border-slate-700 dark:bg-slate-900/95">
+        <div className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">{def.label}</span>
+          <span
+            className={`flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-sm font-bold tabular-nums ${lowTime ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' : 'bg-slate-100 dark:bg-slate-800'}`}
+            role="timer"
+            aria-label={`残り時間 ${formatRemain(remain)}`}
+          >
+            <Timer className="h-4 w-4" />
+            {formatRemain(remain)}
+          </span>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-sm tabular-nums">
+            問{session.current + 1} / {questions.length}
+          </span>
+          <span className="text-xs text-slate-500">（解答済 {answeredCount}）</span>
+          <button
+            type="button"
+            onClick={() => setPanel((p) => !p)}
+            aria-expanded={panel}
+            className="ml-auto flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-slate-600"
+          >
+            <LayoutGrid className="h-4 w-4" />
+            問題一覧
+          </button>
+          <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-white dark:bg-slate-200 dark:text-slate-900">
+            終了
+          </button>
+        </div>
+      </div>
+
+      {panel && (
+        <section aria-label="問題一覧" className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+          <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+            <span>■ 解答済</span>
+            <span>□ 未解答</span>
+            <span>⚑ 見直し</span>
+          </p>
+          <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
+            {questions.map((x, i) => {
+              const done = session.answers[x.id] !== undefined
+              const fl = session.flags.includes(x.id)
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`問${i + 1}${done ? ' 解答済' : ' 未解答'}${fl ? ' 見直し' : ''}`}
+                  className={`relative h-10 rounded-lg border text-sm tabular-nums ${
+                    i === session.current ? 'ring-2 ring-teal-600' : ''
+                  } ${done ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 dark:border-slate-600'}`}
+                >
+                  {i + 1}
+                  {fl && <span className="absolute -top-1.5 -right-1 text-xs text-amber-600">⚑</span>}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {confirmEnd && (
+        <section role="dialog" aria-label="終了の確認" className="rounded-2xl border-2 border-slate-800 bg-white p-4 dark:border-slate-300 dark:bg-slate-900">
+          <p className="font-bold">試験を終了して採点しますか？</p>
+          <p className="mt-1 text-sm">
+            未解答 {questions.length - answeredCount}問・見直し {session.flags.length}問
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
+              終了して採点
+            </button>
+            <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
+              戻る
+            </button>
+          </div>
+        </section>
+      )}
+
+      <ExamQuestion
+        key={q.id}
+        q={q}
+        no={session.current + 1}
+        answer={answer}
+        onAnswer={(a) => {
+          const answers = { ...session.answers }
+          if (a === undefined) delete answers[q.id]
+          else answers[q.id] = a
+          update({ answers })
+        }}
+      />
+
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => go(session.current - 1)} disabled={session.current === 0} className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2.5 disabled:opacity-35 dark:border-slate-600">
+          <ChevronLeft className="h-5 w-5" />
+          前へ
+        </button>
+        <button
+          type="button"
+          onClick={() => update({ flags: flagged ? session.flags.filter((x) => x !== q.id) : [...session.flags, q.id] })}
+          aria-pressed={flagged}
+          className={`mx-auto flex items-center gap-1 rounded-xl border px-3 py-2.5 text-sm ${flagged ? 'border-amber-600 bg-amber-50 font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-200' : 'border-slate-300 dark:border-slate-600'}`}
+        >
+          <Flag className="h-4 w-4" />
+          {flagged ? '見直し中' : '見直す'}
+        </button>
+        {session.current + 1 < questions.length ? (
+          <button type="button" onClick={() => go(session.current + 1)} className="flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-2.5 font-bold text-white">
+            次へ
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        ) : (
+          <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-xl bg-teal-700 px-3 py-2.5 font-bold text-white">
+            終了へ
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** 解答中の1問（正誤は出さない。選び直せる） */
+function ExamQuestion({ q, no, answer, onAnswer }: { q: Question; no: number; answer: number | string | undefined; onAnswer: (a: number | string | undefined) => void }) {
+  const [text, setText] = useState(typeof answer === 'string' ? answer : '')
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-900">
+      <p className="mb-2 text-sm font-bold text-slate-500">問{no}</p>
+      {q.passage && <Markdown md={q.passage} className="mb-3 rounded-xl bg-slate-50 p-3 text-[15px] dark:bg-slate-950" />}
+      <Markdown md={q.stem} className="text-[15px] sm:text-base" />
+      {q.program && (
+        <div className="mt-3">
+          <CodeView code={q.program.code} />
+        </div>
+      )}
+      {q.figure && (
+        <div className="mt-4">
+          <FigureView name={q.figure} />
+        </div>
+      )}
+      {q.format === 'choice4' && q.choices ? (
+        <ol className="mt-4 space-y-2">
+          {q.choices.map((c, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                aria-pressed={answer === i}
+                onClick={() => onAnswer(answer === i ? undefined : i)}
+                className={`flex w-full items-start gap-3 rounded-xl border-2 px-3 py-3 text-left ${
+                  answer === i ? 'border-teal-600 bg-teal-50 dark:bg-teal-950' : 'border-slate-200 hover:border-teal-400 dark:border-slate-700'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${answer === i ? 'bg-teal-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}`}
+                >
+                  {CHOICE_LABELS[i]}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <Markdown md={c} />
+                </span>
+                {answer === i && <span className="shrink-0 text-xs font-bold text-teal-700 dark:text-teal-300">選択中</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="mt-4 flex gap-2">
+          <input
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              onAnswer(e.target.value.trim() ? e.target.value : undefined)
+            }}
+            aria-label="解答"
+            placeholder="答えを入力"
+            className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 font-mono text-lg dark:border-slate-600 dark:bg-slate-800"
+          />
+        </div>
+      )}
+    </article>
+  )
+}
+
+// ---------------------------------------------------------------- 結果
+
+function MockResultView({ id }: { id: string }) {
+  const r = getMockHistory().find((x) => x.id === id)
+  const [open, setOpen] = useState<string | null>(null)
+  const [onlyWrong, setOnlyWrong] = useState(false)
+  if (!r) return <NotFoundPage />
+  const def = modeDef(r.mode)
+  const qs = getQuestions(r.questionIds)
+  const correct = new Set(r.correctIds)
+  const rate = qs.length ? correct.size / qs.length : 0
+  const minutes = Math.round((r.finishedAt - r.startedAt) / 60000)
+
+  // 大分類ごとの成績
+  const byDai = DAIBUNRUI.map((d) => {
+    const inDai = qs.filter((q) => (findChubunrui(q.ref.chubunrui)?.daibunrui ?? q.ref.daibunrui) === d.no)
+    return { d, n: inDai.length, c: inDai.filter((q) => correct.has(q.id)).length }
+  }).filter((x) => x.n > 0)
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm">
+          <Link to="/mock" className="text-teal-700 hover:underline dark:text-teal-300">
+            模擬試験
+          </Link>
+        </p>
+        <h1 className="text-xl font-bold">{def.label} の結果</h1>
+        <p className="text-xs text-slate-500">{new Date(r.finishedAt).toLocaleString('ja-JP')}</p>
+      </div>
+      <section className="rounded-2xl bg-white p-5 text-center dark:bg-slate-900">
+        <p className="text-4xl font-bold tabular-nums">
+          {correct.size} <span className="text-xl text-slate-400">/ {qs.length}</span>
+        </p>
+        <p className="mt-1 text-sm">正答率 {Math.round(rate * 100)}%</p>
+        <p className={`mt-2 text-sm font-bold ${rate >= def.passRate ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'}`}>
+          {rate >= def.passRate ? '合格の目安（6割）に届いています' : '合格の目安（6割）まであと少し'}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          所要 {minutes}分／制限 {def.minutes}分{r.timeUp ? '（時間切れ）' : ''}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">※ 本番の採点は配点・IRT 方式によるため、正答率とは一致しません。</p>
+      </section>
+
+      {byDai.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">分野別</h2>
+          {byDai.map(({ d, n, c }) => (
+            <div key={d.no} className="rounded-xl bg-white p-3 dark:bg-slate-900">
+              <div className="flex justify-between text-sm">
+                <span>{d.name}</span>
+                <span className="tabular-nums">
+                  {c}/{n}（{Math.round((c / n) * 100)}%）
+                </span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-full rounded-full bg-teal-600" style={{ width: `${(c / n) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">解答一覧</h2>
+          <label className="flex items-center gap-1.5 text-sm">
+            <input type="checkbox" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} />
+            間違い・未解答だけ
+          </label>
+        </div>
+        <ol className="space-y-2">
+          {qs.map((q, i) => {
+            if (onlyWrong && correct.has(q.id)) return null
+            const a = r.answers[q.id]
+            const chu = CHUBUNRUI.find((c) => c.no === q.ref.chubunrui)
+            return (
+              <li key={q.id} className="rounded-xl bg-white dark:bg-slate-900">
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === q.id ? null : q.id)}
+                  aria-expanded={open === q.id}
+                  className="flex w-full items-start gap-2 p-3 text-left text-sm"
+                >
+                  {correct.has(q.id) ? (
+                    <CheckCircle2 aria-label="正解" className="h-5 w-5 shrink-0 text-green-600" />
+                  ) : (
+                    <XCircle aria-label={a === undefined ? '未解答' : '不正解'} className="h-5 w-5 shrink-0 text-red-600" />
+                  )}
+                  <span className="w-10 shrink-0 text-slate-500">問{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2">{q.stem.replace(/\*\*|`/g, '')}</span>
+                    <span className="text-xs text-slate-400">
+                      {chu?.name}
+                      {a === undefined && '・未解答'}
+                    </span>
+                  </span>
+                </button>
+                {open === q.id && (
+                  <div className="p-2 pt-0">
+                    <QuestionCard question={getQuestion(q.id)!} review={{ response: a ?? null }} />
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    </div>
+  )
+}

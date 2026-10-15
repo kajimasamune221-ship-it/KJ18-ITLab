@@ -1,0 +1,304 @@
+import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ChevronRight, Download, Upload } from 'lucide-react'
+import { QUESTIONS } from '../lib/data'
+import { CHUBUNRUI, DAIBUNRUI, findChubunrui } from '../data/syllabus'
+import { dayKey, exportAll, getAnswerLog, getMockHistory, getStudyLog, importAll, resetAll } from '../lib/storage'
+import { modeDef } from '../lib/mock'
+
+interface Stat {
+  key: string
+  label: string
+  answered: number
+  correct: number
+}
+
+/** 学習記録：分野別正答率（レーダー）、中分類別、学習時間、模試の履歴、バックアップ */
+export default function RecordsPage() {
+  const log = getAnswerLog()
+  const studied = getStudyLog()
+  const mocks = getMockHistory()
+  const [message, setMessage] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const daiOf = (chu: number, fallback: number) => findChubunrui(chu)?.daibunrui ?? fallback
+  const answeredQs = QUESTIONS.filter((q) => log[q.id])
+
+  const byDai: Stat[] = DAIBUNRUI.filter((d) => d.no > 0).map((d) => {
+    const qs = answeredQs.filter((q) => daiOf(q.ref.chubunrui, q.ref.daibunrui) === d.no)
+    return { key: String(d.no), label: d.name, answered: qs.length, correct: qs.filter((q) => log[q.id].lastCorrect).length }
+  })
+
+  const byChu: Stat[] = CHUBUNRUI.map((c) => {
+    const qs = answeredQs.filter((q) => q.ref.chubunrui === c.no)
+    return { key: String(c.no), label: `${c.no} ${c.name}`, answered: qs.length, correct: qs.filter((q) => log[q.id].lastCorrect).length }
+  }).filter((s) => s.answered > 0)
+
+  // 学習時間（直近14日）
+  const today = Date.now()
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const t = today - (13 - i) * 86400000
+    const k = dayKey(t)
+    const d = new Date(t)
+    return { k, label: `${d.getMonth() + 1}/${d.getDate()}`, sec: studied[k] ?? 0 }
+  })
+  const totalSec = Object.values(studied).reduce((a, b) => a + b, 0)
+  const weekSec = days.slice(7).reduce((a, b) => a + b.sec, 0)
+
+  const download = () => {
+    const blob = new Blob([exportAll()], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `kj18-itlab-記録-${dayKey(Date.now())}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-xl font-bold">学習記録</h1>
+
+      <section className="grid grid-cols-3 gap-2 text-center">
+        <Tile label="解いた問題" value={`${answeredQs.length}`} />
+        <Tile label="今週の学習" value={formatMin(weekSec)} />
+        <Tile label="累計の学習" value={formatMin(totalSec)} />
+      </section>
+
+      <section aria-labelledby="radar-h" className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <h2 id="radar-h" className="font-bold">分野別の正答率</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">大分類ごと。各問題の直近の解答で数えます。</p>
+        <Radar stats={byDai} />
+        <table className="mt-2 w-full text-sm">
+          <caption className="sr-only">大分類ごとの正答率</caption>
+          <tbody>
+            {byDai.map((s) => (
+              <tr key={s.key} className="border-t border-slate-100 dark:border-slate-800">
+                <th className="py-1.5 text-left font-normal">{s.label}</th>
+                <td className="py-1.5 text-right tabular-nums">{s.answered ? `${Math.round((s.correct / s.answered) * 100)}%` : '—'}</td>
+                <td className="w-20 py-1.5 text-right text-xs text-slate-500 tabular-nums">{s.answered}問</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      {byChu.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">中分類別</h2>
+          {byChu.map((s) => (
+            <div key={s.key} className="rounded-xl bg-white p-3 dark:bg-slate-900">
+              <div className="flex justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate">{s.label}</span>
+                <span className="shrink-0 tabular-nums">
+                  {Math.round((s.correct / s.answered) * 100)}%（{s.correct}/{s.answered}）
+                </span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-full rounded-full bg-teal-600" style={{ width: `${(s.correct / s.answered) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section aria-labelledby="time-h" className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <h2 id="time-h" className="font-bold">学習時間（直近14日・分）</h2>
+        <StudyBars days={days} />
+      </section>
+
+      {mocks.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">模擬試験の履歴</h2>
+          <ul className="space-y-2">
+            {mocks.slice(0, 10).map((r) => (
+              <li key={r.id}>
+                <Link to={`/mock/result/${r.id}`} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 dark:bg-slate-900">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold">{modeDef(r.mode).label}</span>
+                    <span className="text-xs text-slate-500">{new Date(r.finishedAt).toLocaleDateString('ja-JP')}</span>
+                  </span>
+                  <span className="tabular-nums">{Math.round((r.correctIds.length / Math.max(1, r.questionIds.length)) * 100)}%</span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <h2 className="font-bold">記録のバックアップ</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">学習記録はこの端末のブラウザにだけ保存されています。機種変更のときは書き出して、新しい端末で読み込んでください。</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={download} className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-600">
+            <Download className="h-4 w-4" />
+            書き出す
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-600">
+            <Upload className="h-4 w-4" />
+            読み込む
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            aria-label="記録ファイルを選ぶ"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              if (!f) return
+              const ok = importAll(await f.text())
+              setMessage(ok ? '読み込みました。' : 'このファイルは読み込めませんでした。')
+              e.target.value = ''
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm('学習記録をすべて消します。よろしいですか？')) {
+                resetAll()
+                setMessage('記録を消しました。')
+              }
+            }}
+            className="ml-auto rounded-xl px-3 py-2 text-sm text-red-700 dark:text-red-300"
+          >
+            記録を消す
+          </button>
+        </div>
+        {message && <p className="text-sm text-teal-800 dark:text-teal-300">{message}</p>}
+      </section>
+    </div>
+  )
+}
+
+function formatMin(sec: number): string {
+  const m = Math.round(sec / 60)
+  if (m < 60) return `${m}分`
+  return `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ''}`
+}
+
+function Tile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+      <div className="text-lg font-bold">{value}</div>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400">{label}</div>
+    </div>
+  )
+}
+
+/**
+ * レーダーチャート（単一系列なので凡例なし）。目盛りは 25% 刻みの細い線、
+ * 値は 2px の線と薄い塗り、頂点に 8px の点（surface の縁取り）。解答 0 の軸は「—」
+ */
+function Radar({ stats }: { stats: Stat[] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const W = 360
+  const H = 320
+  const cx = W / 2
+  const cy = H / 2 + 6
+  const R = 112
+  const n = stats.length
+  const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n
+  const pt = (i: number, r: number) => [cx + Math.cos(angle(i)) * r, cy + Math.sin(angle(i)) * r] as const
+  const rate = (s: Stat) => (s.answered ? s.correct / s.answered : 0)
+  const poly = stats.map((s, i) => pt(i, R * rate(s)).join(',')).join(' ')
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto mt-2 block h-auto w-full max-w-md" role="img" aria-label="大分類ごとの正答率のレーダーチャート（数値は下の表）">
+      {[0.25, 0.5, 0.75, 1].map((f) => (
+        <polygon key={f} points={stats.map((_, i) => pt(i, R * f).join(',')).join(' ')} fill="none" stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
+      ))}
+      {stats.map((_, i) => {
+        const [x, y] = pt(i, R)
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
+      })}
+      <text x={cx + 4} y={cy - R * 0.5 - 3} fontSize={10} fill="var(--fig-muted)">
+        50%
+      </text>
+      <text x={cx + 4} y={cy - R - 3} fontSize={10} fill="var(--fig-muted)">
+        100%
+      </text>
+      <polygon points={poly} fill="var(--fig-accent)" fillOpacity={0.12} stroke="var(--fig-accent)" strokeWidth={2} strokeLinejoin="round" />
+      {stats.map((s, i) => {
+        const [x, y] = pt(i, R * rate(s))
+        const [lx, ly] = pt(i, R + 26)
+        const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'
+        return (
+          <g key={s.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}>
+            <circle cx={x} cy={y} r={14} fill="transparent" />
+            <circle cx={x} cy={y} r={4.5} fill="var(--fig-accent)" stroke="var(--fig-bg)" strokeWidth={2} />
+            <text x={lx} y={ly} textAnchor={anchor} fontSize={11} fill="var(--fig-fg)">
+              {s.label}
+            </text>
+            <text x={lx} y={ly + 13} textAnchor={anchor} fontSize={10} fill="var(--fig-muted)">
+              {s.answered ? `${Math.round(rate(s) * 100)}%` : '—'}
+            </text>
+            <title>{`${s.label}：${s.answered ? `${Math.round(rate(s) * 100)}%（${s.correct}/${s.answered}問）` : 'まだ解いていない'}`}</title>
+          </g>
+        )
+      })}
+      {hover !== null && stats[hover] && (
+        <g pointerEvents="none">
+          <rect x={cx - 80} y={4} width={160} height={22} rx={6} fill="var(--fig-panel)" stroke="var(--fig-line)" />
+          <text x={cx} y={19} textAnchor="middle" fontSize={11} fill="var(--fig-fg)">
+            {stats[hover].label} {stats[hover].answered ? `${stats[hover].correct}/${stats[hover].answered}問` : '未解答'}
+          </text>
+        </g>
+      )}
+    </svg>
+  )
+}
+
+/** 学習時間の縦棒（単一系列。棒は最大 18px 幅・上端だけ角丸、0 の日は棒なし） */
+function StudyBars({ days }: { days: { k: string; label: string; sec: number }[] }) {
+  const W = 420
+  const H = 170
+  const left = 30
+  const bottom = 24
+  const top = 12
+  const max = Math.max(30 * 60, ...days.map((d) => d.sec))
+  const maxMin = Math.ceil(max / 60 / 30) * 30
+  const plotH = H - bottom - top
+  const band = (W - left - 8) / days.length
+  const bw = Math.min(18, band - 4)
+  const y = (min: number) => top + plotH - (min / maxMin) * plotH
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 block h-auto w-full" role="img" aria-label="直近14日の学習時間（分）">
+      {[0, maxMin / 2, maxMin].map((m) => (
+        <g key={m}>
+          <line x1={left} x2={W - 4} y1={y(m)} y2={y(m)} stroke="var(--fig-line)" strokeOpacity={0.4} strokeWidth={1} />
+          <text x={left - 4} y={y(m) + 3} textAnchor="end" fontSize={10} fill="var(--fig-muted)">
+            {m}
+          </text>
+        </g>
+      ))}
+      {days.map((d, i) => {
+        const m = d.sec / 60
+        const x = left + i * band + (band - bw) / 2
+        const h = (m / maxMin) * plotH
+        const r = Math.min(4, h / 2)
+        return (
+          <g key={d.k}>
+            {h > 0.5 && (
+              <path
+                d={`M${x},${y(0)} V${y(m) + r} Q${x},${y(m)} ${x + r},${y(m)} H${x + bw - r} Q${x + bw},${y(m)} ${x + bw},${y(m) + r} V${y(0)} Z`}
+                fill="var(--fig-accent)"
+              >
+                <title>{`${d.label}：${Math.round(m)}分`}</title>
+              </path>
+            )}
+            <rect x={left + i * band} y={top} width={band} height={plotH} fill="transparent">
+              <title>{`${d.label}：${Math.round(m)}分`}</title>
+            </rect>
+            {(i % 2 === 1 || i === days.length - 1) && (
+              <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize={10} fill="var(--fig-muted)">
+                {d.label}
+              </text>
+            )}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, XCircle } from 'lucide-react'
-import { CHAPTER_TESTS, getLesson, getQuestions, practiceQuestions } from '../lib/data'
-import { dueReviewIds, markLessonDone, recordAnswer } from '../lib/storage'
+import { CHAPTER_TESTS, QUESTIONS, getLesson, getQuestions, practiceQuestions } from '../lib/data'
+import { dueReviewIds, getAnswerLog, markLessonDone, recordAnswer } from '../lib/storage'
 import { LEVEL_LABEL, type Level, type Question } from '../lib/types'
 import QuestionCard from '../components/QuestionCard'
 import NotFoundPage from './NotFoundPage'
@@ -40,7 +40,11 @@ function useQuizSet(): QuizSet | null {
       return { title: test.title, questions: getQuestions(test.questionIds), backTo: '/chapters', backLabel: '章一覧に戻る' }
     }
     if (kind === 'review') {
-      return { title: '今日の復習', questions: getQuestions(dueReviewIds()), backTo: '/', backLabel: 'ホームに戻る' }
+      return { title: '今日の復習', questions: getQuestions(dueReviewIds()), backTo: '/review', backLabel: '復習に戻る' }
+    }
+    if (kind === 'weak') {
+      const log = getAnswerLog()
+      return { title: '苦手な問題', questions: QUESTIONS.filter((q) => log[q.id] && !log[q.id].lastCorrect), backTo: '/review', backLabel: '復習に戻る' }
     }
     return null
     // 復習は開いた時点の対象で固定する（解くたびに対象が減って入れ替わらないように）

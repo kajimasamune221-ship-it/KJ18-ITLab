@@ -48,7 +48,11 @@ export default function LessonPage() {
           case 'animation':
             return <FigureView key={i} name={b.component} caption={b.caption} steps={b.steps} />
           case 'term':
-            return <TermCard key={i} term={b} />
+            return (
+              <div key={i} id={`term-${encodeURIComponent(b.term)}`} className="scroll-mt-20">
+                <TermCard term={b} />
+              </div>
+            )
           case 'program':
             return (
               <figure key={i} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900">

@@ -7,6 +7,10 @@ import QuizPage from './pages/QuizPage'
 import NotFoundPage from './pages/NotFoundPage'
 import FiguresPage from './pages/FiguresPage'
 import TracerPage from './pages/TracerPage'
+import MockPage from './pages/MockPage'
+import RecordsPage from './pages/RecordsPage'
+import GlossaryPage from './pages/GlossaryPage'
+import ReviewPage from './pages/ReviewPage'
 
 export const routes: RouteObject[] = [
   {
@@ -18,6 +22,10 @@ export const routes: RouteObject[] = [
       { path: '/quiz/:kind/:id?', element: <QuizPage /> },
       { path: '/figures/:name?', element: <FiguresPage /> },
       { path: '/tracer', element: <TracerPage /> },
+      { path: '/mock/:view?/:id?', element: <MockPage /> },
+      { path: '/records', element: <RecordsPage /> },
+      { path: '/glossary', element: <GlossaryPage /> },
+      { path: '/review', element: <ReviewPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
