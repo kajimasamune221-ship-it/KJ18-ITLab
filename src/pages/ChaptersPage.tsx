@@ -20,7 +20,7 @@ export default function ChaptersPage() {
         return (
           <section key={dai.no} aria-labelledby={`dai-${dai.no}`}>
             <h2 id={`dai-${dai.no}`} className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">
-              {dai.name}
+              大分類{dai.no} {dai.name}
             </h2>
             <ul className="space-y-3">
               {chus.map((chu) => {
@@ -35,6 +35,7 @@ export default function ChaptersPage() {
                       </h3>
                       <LevelBadges levels={chu.levels} compact />
                     </div>
+                    {!chu.levels.includes(level) && <p className="mt-1 text-xs text-slate-500">選択中のレベル（ITパスポート）の出題範囲外です。</p>}
                     {lessons.length === 0 ? (
                       <p className="mt-2 text-sm text-slate-400">準備中</p>
                     ) : (
@@ -73,7 +74,7 @@ export default function ChaptersPage() {
         )
       })}
       <p className="text-xs text-slate-500">
-        ※ 大分類・小分類の構成はシラバス案をもとにした仮置きを含みます（改訂時に更新）。
+        ※ 大分類・中分類はシラバス案（Ver.0.1）の体系です。小分類は、中分類15・16・17・18・23 以外は確認できていないため仮置きです（シラバスの改訂に合わせて更新します）。
       </p>
     </div>
   )

@@ -22,52 +22,89 @@ export interface Shobunrui {
 export interface Chubunrui {
   no: number
   name: string
-  daibunrui: number // 0 = 未確認
+  daibunrui: number
+  /** 対象レベル（ITパスポートは中分類20〜22・26が範囲外とされる） */
   levels: Level[]
   shobunrui: Shobunrui[]
+  /**
+   * 小分類の番号・名称をシラバス案で確かめられたか。
+   * false は、開発環境から IPA の PDF を読めなかったため、現行シラバス（FE Ver.9・IP Ver.6）の構成と
+   * 新体系の名称をもとに仮置きしたもの。PDF で確認して直すこと
+   */
+  shobunruiVerified: boolean
 }
+
+export type Field = 'ビジネス' | 'テクノロジ' | 'セキュリティ・倫理'
 
 export interface Daibunrui {
   no: number
   name: string
+  field: Field
 }
 
 /*
- * 【要確認】この環境からは IPA のシラバス案 PDF を取得できなかったため、
- * 中分類の番号と名称は CLAUDE.md に書かれたもの、
- * 中分類16 の小分類は CLAUDE.md の表（1 ネットワーク方式／2 データ通信と制御／3 通信プロトコル）と
- * 現行 FE シラバス（Ver.9）の構成（4 ネットワーク管理／5 ネットワーク応用）をもとに仮置きしている。
- * 大分類の名称も未確認のため番号表記にしている。PDF で確認して修正すること。
+ * 大分類・中分類の番号と名称は、IPA の「出題範囲等の改定案 Ver.1.0」「科目Aの出題範囲体系案 新旧対応表」、
+ * 各試験のシラバス案 Ver.0.1 を紹介した複数の解説の記述が一致したもの（2026-10 調査。PDF 本文は未確認）
  */
 export const DAIBUNRUI: Daibunrui[] = [
-  { no: 4, name: '大分類4' },
-  // 0 は「大分類の番号を未確認」の仮置き（シラバス確認後に正しい番号へ移す）
-  { no: 0, name: '大分類（確認中）' },
+  { no: 1, name: 'ビジネス変革', field: 'ビジネス' },
+  { no: 2, name: 'データ・AIの利活用', field: 'ビジネス' },
+  { no: 3, name: '組織活動', field: 'ビジネス' },
+  { no: 4, name: 'デジタル技術', field: 'テクノロジ' },
+  { no: 5, name: 'システムの開発・運用', field: 'テクノロジ' },
+  { no: 6, name: 'セキュリティ', field: 'セキュリティ・倫理' },
+  { no: 7, name: '倫理・コンプライアンス', field: 'セキュリティ・倫理' },
 ]
 
+const ALL: Level[] = ['IP', 'FE', 'AP']
+const NO_IP: Level[] = ['FE', 'AP']
+
+const s = (...names: string[]): Shobunrui[] => names.map((name, i) => ({ no: i + 1, name }))
+
 export const CHUBUNRUI: Chubunrui[] = [
-  { no: 14, name: 'システムの種類・構成', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
-  { no: 15, name: 'クラウド', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
-  {
-    no: 16,
-    name: 'ネットワーク',
-    daibunrui: 4,
-    levels: ['IP', 'FE', 'AP'],
-    shobunrui: [
-      { no: 1, name: 'ネットワーク方式' },
-      { no: 2, name: 'データ通信と制御' },
-      { no: 3, name: '通信プロトコル' },
-      { no: 4, name: 'ネットワーク応用' },
-      { no: 5, name: 'ネットワーク管理' },
-    ],
-  },
-  { no: 17, name: 'データベース', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
-  { no: 18, name: 'AI技術', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
-  { no: 19, name: '情報デザイン', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
-  { no: 22, name: 'アルゴリズム・プログラミング', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
-  { no: 23, name: 'セキュリティ（23〜26）', daibunrui: 0, levels: ['IP', 'FE', 'AP'], shobunrui: [] },
+  // ---------------- 大分類1 ビジネス変革 ----------------
+  { no: 1, name: 'ビジネス変革の方法論', daibunrui: 1, levels: ALL, shobunrui: s('デジタルトランスフォーメーション', '業務改革と問題解決の手法'), shobunruiVerified: false },
+  { no: 2, name: '経営戦略・デジタル戦略', daibunrui: 1, levels: ALL, shobunrui: s('経営戦略手法', 'マーケティング', '目標設定・評価と技術戦略', 'デジタル戦略・情報システム戦略'), shobunruiVerified: false },
+  { no: 3, name: 'ビジネスモデル・ビジネスプロセス', daibunrui: 1, levels: ALL, shobunrui: s('ビジネスモデル', 'ビジネスプロセスと業務システム', 'ビジネスインダストリ'), shobunruiVerified: false },
+  { no: 4, name: 'サービスマネジメント', daibunrui: 1, levels: ALL, shobunrui: s('サービスマネジメントシステム', 'サービスの運用', 'ファシリティマネジメント'), shobunruiVerified: false },
+  { no: 5, name: 'プロジェクトマネジメント', daibunrui: 1, levels: ALL, shobunrui: s('プロジェクトマネジメントの考え方', 'スコープ・スケジュール', 'コスト・品質・リスク'), shobunruiVerified: false },
+  { no: 6, name: 'デザインのアプローチ', daibunrui: 1, levels: ALL, shobunrui: s('デザイン思考', 'サービスデザインとUX'), shobunruiVerified: false },
+  { no: 7, name: 'マインド・スタンス', daibunrui: 1, levels: ['IP', 'FE'], shobunrui: s('デジタル時代のマインド・スタンス'), shobunruiVerified: false },
+  // ---------------- 大分類2 データ・AIの利活用 ----------------
+  { no: 8, name: 'データマネジメント', daibunrui: 2, levels: ALL, shobunrui: s('データマネジメントとデータガバナンス', 'データの収集・蓄積・統合'), shobunruiVerified: false },
+  { no: 9, name: 'データ分析・データ利活用', daibunrui: 2, levels: ALL, shobunrui: s('統計の基礎と分析手法', 'データの可視化と利活用'), shobunruiVerified: false },
+  { no: 10, name: 'AI利活用', daibunrui: 2, levels: ALL, shobunrui: s('AIの活用領域', '生成AIの利活用', 'AI利活用のリスクと対策', 'AIエージェント'), shobunruiVerified: false },
+  // ---------------- 大分類3 組織活動 ----------------
+  { no: 11, name: '経営・組織論', daibunrui: 3, levels: ALL, shobunrui: s('企業活動と組織', '会計・財務', '業務分析とOR・IE'), shobunruiVerified: false },
+  { no: 12, name: 'ガバナンス・監査', daibunrui: 3, levels: ALL, shobunrui: s('ITガバナンスと内部統制', 'システム監査'), shobunruiVerified: false },
+  // ---------------- 大分類4 デジタル技術 ----------------
+  { no: 13, name: 'デジタルサービス・デジタルツール', daibunrui: 4, levels: ALL, shobunrui: s('デジタルサービスの活用', 'ソフトウェアとOSS', '表計算・データ処理ツール'), shobunruiVerified: false },
+  { no: 14, name: 'システムの種類・構成', daibunrui: 4, levels: ALL, shobunrui: s('システムの構成', 'システムの性能と信頼性', 'ハードウェアとOS', 'IoT・組込みシステム'), shobunruiVerified: false },
+  { no: 15, name: 'クラウド', daibunrui: 4, levels: ALL, shobunrui: s('クラウドサービス', '基盤技術'), shobunruiVerified: true },
+  { no: 16, name: 'ネットワーク', daibunrui: 4, levels: ALL, shobunrui: s('ネットワーク方式', 'データ通信と制御', '通信プロトコル', 'ネットワーク応用', 'ネットワーク管理'), shobunruiVerified: true },
+  { no: 17, name: 'データベース', daibunrui: 4, levels: ALL, shobunrui: s('データベース方式', 'データベース設計', 'データ操作', 'トランザクション処理', 'データベース応用'), shobunruiVerified: true },
+  { no: 18, name: 'AI技術', daibunrui: 4, levels: ALL, shobunrui: s('機械学習', 'ディープラーニング', '生成AI技術'), shobunruiVerified: true },
+  { no: 19, name: '情報デザイン・情報メディア', daibunrui: 4, levels: ALL, shobunrui: s('情報デザイン', '情報メディア'), shobunruiVerified: false },
+  // ---------------- 大分類5 システムの開発・運用 ----------------
+  { no: 20, name: 'システムライフサイクルプロセス', daibunrui: 5, levels: NO_IP, shobunrui: s('企画・要件定義・調達', '設計・実装・テスト', '運用・保守'), shobunruiVerified: false },
+  { no: 21, name: '開発・運用の方法論', daibunrui: 5, levels: NO_IP, shobunrui: s('開発プロセス・手法', 'ソフトウェア開発管理技術', 'AI駆動開発と開発支援ツール'), shobunruiVerified: false },
+  { no: 22, name: 'アルゴリズム・プログラミング', daibunrui: 5, levels: NO_IP, shobunrui: s('データの表現と論理演算', 'データ構造', 'アルゴリズム', 'プログラミング'), shobunruiVerified: false },
+  // ---------------- 大分類6 セキュリティ ----------------
+  { no: 23, name: '情報セキュリティの脅威', daibunrui: 6, levels: ALL, shobunrui: s('脅威と脆弱性', '攻撃手法'), shobunruiVerified: true },
+  { no: 24, name: '情報セキュリティマネジメント', daibunrui: 6, levels: ALL, shobunrui: s('情報セキュリティの考え方', 'リスクマネジメントとISMS'), shobunruiVerified: false },
+  { no: 25, name: '情報セキュリティ対策', daibunrui: 6, levels: ALL, shobunrui: s('技術的対策', '認証とアクセス管理', '人的・物理的対策'), shobunruiVerified: false },
+  { no: 26, name: 'セキュリティ実装技術・評価', daibunrui: 6, levels: NO_IP, shobunrui: s('暗号技術', '認証技術とPKI', 'セキュア開発と評価'), shobunruiVerified: false },
+  // ---------------- 大分類7 倫理・コンプライアンス ----------------
+  { no: 27, name: '情報倫理・AI倫理', daibunrui: 7, levels: ALL, shobunrui: s('情報倫理', 'AI倫理'), shobunruiVerified: false },
+  { no: 28, name: 'ビジネス関連法規', daibunrui: 7, levels: ALL, shobunrui: s('知的財産権', '労働・取引関連法規', 'その他の法規と標準化'), shobunruiVerified: false },
+  { no: 29, name: 'プライバシー関連法規', daibunrui: 7, levels: ALL, shobunrui: s('個人情報保護法', 'プライバシー保護の制度'), shobunruiVerified: false },
+  { no: 30, name: 'セキュリティ関連法規', daibunrui: 7, levels: ALL, shobunrui: s('サイバーセキュリティ基本法と不正アクセス禁止法', 'その他のセキュリティ関連法規'), shobunruiVerified: false },
 ]
 
 export function findChubunrui(no: number): Chubunrui | undefined {
   return CHUBUNRUI.find((c) => c.no === no)
+}
+
+export function findDaibunrui(no: number): Daibunrui | undefined {
+  return DAIBUNRUI.find((d) => d.no === no)
 }
