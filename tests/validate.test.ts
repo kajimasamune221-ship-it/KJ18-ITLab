@@ -12,8 +12,11 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Block, ChapterTest, Lesson, Question } from '../src/lib/types'
+import { existsSync } from 'node:fs'
 import { CHUBUNRUI, KNOWN_SYLLABUS_IDS } from '../src/data/syllabus'
-import { FIGURE_NAMES } from '../src/figures/names'
+import { FIGURE_SPECS, isFigureName } from '../src/figures/specs'
+import { checkQuestionProgram } from '../src/lib/programCheck'
+import { parseProgram, runProgram } from '../src/pseudo'
 
 const DATA = join(__dirname, '../src/data')
 
@@ -31,7 +34,8 @@ const lessons = lessonFiles.map((f) => f.data)
 const questions = questionFiles.flatMap((f) => f.data)
 const tests = testFiles.map((f) => f.data)
 const questionIds = new Set(questions.map((q) => q.id))
-const figureNames = new Set<string>(FIGURE_NAMES)
+const figureNames = new Set<string>(Object.keys(FIGURE_SPECS))
+const FIG_DIR = join(__dirname, '../src/figures')
 
 const LEVELS = new Set(['IP', 'FE', 'AP'])
 const FORMATS = new Set(['choice4', 'calc', 'trace', 'order', 'fill'])
@@ -72,9 +76,9 @@ describe('ID', () => {
     expect(new Set(ids).size).toBe(ids.length)
     for (const f of lessonFiles) expect(f.file, f.file).toBe(`lessons/${f.data.id}.json`)
   })
-  it('問題IDが ref と整合する（q-c{中分類}-s{小分類}-NNN または章末 q-c{中分類}-t-NNN）', () => {
+  it('問題IDが ref と整合する（q-c{中分類}-s{小分類}-NNN、章末 q-c{中分類}-t-NNN、長文 q-c{中分類}-l-NNN）', () => {
     const bad = questions.filter((q) => {
-      const m = q.id.match(/^q-c(\d+)-(?:s(\d+)|t)-\d{3}$/)
+      const m = q.id.match(/^q-c(\d+)-(?:s(\d+)|t|l)-\d{3}$/)
       if (!m) return true
       if (Number(m[1]) !== q.ref?.chubunrui) return true
       return m[2] !== undefined && Number(m[2]) !== q.ref?.shobunrui
@@ -114,9 +118,36 @@ describe('問題', () => {
         const n = q.choices?.length ?? 0
         if (!Array.isArray(a) || a.length !== n || [...a].sort((x, y) => x - y).some((v, i) => v !== i)) errs.push('order の answer は choices の添字の並べ替え')
       }
+      if (q.kamoku !== undefined && q.kamoku !== 'A' && q.kamoku !== 'B') errs.push('kamoku は A か B')
+      if (q.kamoku === 'B' && !q.levels.includes('FE')) errs.push('科目B の問題は levels に FE を含める')
+      if (q.group && !q.passage?.trim()) errs.push('group があるのに passage がない')
+      errs.push(...checkQuestionProgram(q).map((e) => `program: ${e}`))
       expect(errs).toEqual([])
     })
   }
+})
+
+describe('組問', () => {
+  it('同じ group の問題は同じ passage を持ち、2問以上ある', () => {
+    const groups = new Map<string, Question[]>()
+    for (const q of questions) if (q.group) groups.set(q.group, [...(groups.get(q.group) ?? []), q])
+    const bad: string[] = []
+    for (const [g, qs] of groups) {
+      if (qs.length < 2) bad.push(`${g}: ${qs.length}問`)
+      if (new Set(qs.map((q) => q.passage)).size !== 1) bad.push(`${g}: passage が一致しない`)
+    }
+    expect(bad).toEqual([])
+  })
+})
+
+describe('図', () => {
+  it('データが参照する図はすべて src/figures/<名前>.tsx に実装されている', () => {
+    const used = new Set<string>()
+    for (const l of lessons) for (const b of l.blocks) if (b.type === 'figure' || b.type === 'animation') used.add(b.component)
+    for (const q of questions) if (q.figure) used.add(q.figure)
+    const missing = [...used].filter((n) => !existsSync(join(FIG_DIR, `${n}.tsx`)))
+    expect(missing).toEqual([])
+  })
 })
 
 describe('レッスン', () => {
@@ -130,8 +161,22 @@ describe('レッスン', () => {
       if (new Set(l.quizIds).size !== l.quizIds.length) errs.push('quizIds が重複')
       l.blocks.forEach((b: Block, i) => {
         if (b.type === 'check' && !questionIds.has(b.questionId)) errs.push(`blocks[${i}] の ${b.questionId} が存在しない`)
-        if ((b.type === 'figure' || b.type === 'animation') && !figureNames.has(b.component)) errs.push(`blocks[${i}] の ${b.component} が存在しない`)
-        if (b.type === 'animation' && b.component !== 'SubnetCalc' && b.component !== 'TransferCalc' && !b.steps?.length) errs.push(`blocks[${i}] のアニメに steps がない`)
+        if ((b.type === 'figure' || b.type === 'animation') && !figureNames.has(b.component)) errs.push(`blocks[${i}] の ${b.component} が specs.ts にない`)
+        if ((b.type === 'figure' || b.type === 'animation') && isFigureName(b.component)) {
+          const spec = FIGURE_SPECS[b.component]
+          if (spec.kind === 'animation') {
+            if (b.type !== 'animation') errs.push(`blocks[${i}] の ${b.component} はアニメなので type: animation にする`)
+            else if (JSON.stringify(b.steps) !== JSON.stringify(spec.steps)) errs.push(`blocks[${i}] の ${b.component} の steps が specs.ts と一致しない`)
+          } else if (b.type === 'animation' && b.steps.length) errs.push(`blocks[${i}] の ${b.component} はツール／静的な図なので steps は []`)
+        }
+        if (b.type === 'program') {
+          try {
+            parseProgram(b.code)
+            runProgram(b.code, b.call, 100000)
+          } catch (e) {
+            errs.push(`blocks[${i}] のプログラムが動かない：${(e as Error).message}`)
+          }
+        }
         if (b.type === 'text' && !b.md.trim()) errs.push(`blocks[${i}] の本文が空`)
       })
       if (!l.blocks.some((b) => b.type === 'check')) errs.push('確認問題（check）がない')

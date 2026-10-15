@@ -38,6 +38,8 @@ export type Block =
   | { type: 'animation'; component: string; caption: string; steps: string[] }
   | { type: 'term'; term: string; reading?: string; en?: string; desc: string; new?: boolean }
   | { type: 'check'; questionId: string }
+  /** 擬似言語のプログラム（トレーサで1行ずつ実行できる）。call は実行する呼出し（例 "fact(4)"） */
+  | { type: 'program'; code: string; call?: string; caption?: string }
 
 export type QuestionFormat = 'choice4' | 'calc' | 'trace' | 'order' | 'fill'
 
@@ -57,6 +59,30 @@ export interface Question {
   source: 'original' | { ipa: string }
   /** 新制度で新しく追加された用語を扱う問題 */
   new?: boolean
+  /** 科目（基本情報の科目A／科目B）。省略時は A。科目B は擬似言語・セキュリティの事例問題 */
+  kamoku?: 'A' | 'B'
+  /** 擬似言語のプログラム（科目B）。解答後にトレーサで確かめられ、npm run validate で検算する */
+  program?: QuestionProgram
+  /** 長文・事例の共通本文（Markdown）。同じ group の問題は同じ passage を持つ */
+  passage?: string
+  /** 長文読解型（L3）の組問のグループID（例 "c16-l1"） */
+  group?: string
+}
+
+/**
+ * 擬似言語の問題の検算情報。
+ * - 空欄なし：cases をそのまま実行し、期待どおりになることを確かめる
+ * - 空欄あり：code の【a】【b】… を fills[選択肢番号] で置き換えて cases を実行し、
+ *   正答の選択肢だけが全ケースで期待どおりになることを確かめる
+ */
+export interface QuestionProgram {
+  code: string
+  /** 空欄の名前（code 中では【a】のように書く） */
+  blanks?: string[]
+  /** 選択肢ごとの空欄の中身（fills[i][k] が選択肢 i の blanks[k]） */
+  fills?: string[][]
+  /** 実行例。returns は戻り値（formatValue の表記：文字列は "abc"、配列は {1, 2}）、output は出力の行 */
+  cases: { call?: string; returns?: string; output?: string[] }[]
 }
 
 /** 章末テスト */

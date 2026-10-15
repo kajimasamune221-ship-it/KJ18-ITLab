@@ -1,31 +1,31 @@
-import type { ComponentType } from 'react'
-import type { FigureName } from './names'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { FIGURE_SPECS, type FigureName } from './specs'
 import type { FigureProps } from './kit'
-import HomeRoute from './HomeRoute'
-import PacketSplit from './PacketSplit'
-import NetMapLanWan from './NetMapLanWan'
-import TcpHandshake from './TcpHandshake'
-import OsiLayers from './OsiLayers'
-import DnsResolve from './DnsResolve'
-import ArpMac from './ArpMac'
-import NatNapt from './NatNapt'
-import Routing from './Routing'
-import HttpsFlow from './HttpsFlow'
-import SubnetCalc from './SubnetCalc'
-import TransferCalc from './TransferCalc'
 
-/** 図解・アニメーションの実体。interactive は対話型ツール（StepPlayer を使わない） */
-export const FIGURES: Record<FigureName, { component: ComponentType<FigureProps>; interactive?: boolean }> = {
-  NetMapLanWan: { component: NetMapLanWan },
-  HomeRoute: { component: HomeRoute },
-  PacketSplit: { component: PacketSplit },
-  TcpHandshake: { component: TcpHandshake },
-  OsiLayers: { component: OsiLayers },
-  DnsResolve: { component: DnsResolve },
-  ArpMac: { component: ArpMac },
-  NatNapt: { component: NatNapt },
-  Routing: { component: Routing },
-  HttpsFlow: { component: HttpsFlow },
-  SubnetCalc: { component: SubnetCalc, interactive: true },
-  TransferCalc: { component: TransferCalc, interactive: true },
+/**
+ * 図の実体を src/figures/<名前>.tsx から自動で読み込む（図ごとに別チャンク。PWA で全部プリキャッシュされる）。
+ * ファイルが無い図は null（FigureView が「準備中」を出す）
+ */
+const modules = import.meta.glob<{ default: ComponentType<FigureProps> }>('./[A-Z]*.tsx')
+
+export interface FigureEntry {
+  component: LazyExoticComponent<ComponentType<FigureProps>>
+  interactive: boolean
+}
+
+const cache = new Map<string, FigureEntry>()
+
+export function getFigure(name: FigureName): FigureEntry | null {
+  const hit = cache.get(name)
+  if (hit) return hit
+  const loader = modules[`./${name}.tsx`]
+  if (!loader) return null
+  const entry = { component: lazy(loader), interactive: FIGURE_SPECS[name].kind !== 'animation' }
+  cache.set(name, entry)
+  return entry
+}
+
+/** 実装済みの図の名前（ファイルがあるもの） */
+export function implementedFigures(): string[] {
+  return Object.keys(modules).map((p) => p.replace(/^\.\/(.+)\.tsx$/, '$1'))
 }
