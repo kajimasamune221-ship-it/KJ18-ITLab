@@ -200,21 +200,27 @@ describe('章末テスト', () => {
 })
 
 describe('出題数とバランス', () => {
-  it('中分類16 の各小分類で IP・FE・AP 各5問以上', () => {
-    const chu = CHUBUNRUI.find((c) => c.no === 16)!
+  it('各レッスンの小分類で、レッスンの対象レベルごとに5問以上（演習用。章末・長文は除く）', () => {
     const lacks: string[] = []
-    for (const s of chu.shobunrui) {
-      const qs = questions.filter((q) => q.ref.chubunrui === 16 && q.ref.shobunrui === s.no && !q.id.includes('-t-'))
-      for (const lv of ['IP', 'FE', 'AP'] as const) {
+    for (const l of lessons) {
+      const qs = questions.filter((q) => q.ref.chubunrui === l.ref.chubunrui && q.ref.shobunrui === l.ref.shobunrui && q.id.includes('-s'))
+      for (const lv of l.levels) {
         const n = qs.filter((q) => q.levels.includes(lv)).length
-        if (n < 5) lacks.push(`小分類${s.no} ${lv}: ${n}問`)
+        if (n < 5) lacks.push(`${l.id} ${lv}: ${n}問`)
       }
     }
     expect(lacks).toEqual([])
   })
 
-  it('中分類16 の章末テストが15問ある', () => {
-    expect(tests.find((t) => t.chubunrui === 16)?.questionIds.length ?? 0).toBeGreaterThanOrEqual(15)
+  it('中分類16 は全小分類のレッスンがある', () => {
+    const chu = CHUBUNRUI.find((c) => c.no === 16)!
+    expect(chu.shobunrui.filter((s) => !lessons.some((l) => l.id === `c16-s${s.no}`)).map((s) => s.no)).toEqual([])
+  })
+
+  it('レッスンのある中分類には章末テスト（15問以上）がある', () => {
+    const chus = [...new Set(lessons.map((l) => l.ref.chubunrui))]
+    const lacks = chus.filter((c) => (tests.find((t) => t.chubunrui === c)?.questionIds.length ?? 0) < 15)
+    expect(lacks).toEqual([])
   })
 
   it('正答位置（ア〜エ）が偏らない（中分類ごとに各位置 15%〜35%）', () => {
