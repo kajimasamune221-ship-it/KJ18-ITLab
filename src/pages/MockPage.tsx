@@ -188,7 +188,9 @@ function finishSession(s: MockSession, timeUp: boolean): MockResult {
     if (ok) correctIds.push(q.id)
     if (a !== undefined) recordAnswer(q.id, ok)
   }
-  const r: MockResult = { id: s.id, mode: s.mode, startedAt: s.startedAt, finishedAt: Date.now(), questionIds: s.questionIds, answers: s.answers, correctIds, timeUp }
+  // 時間切れのあとで再開した場合も、終了時刻は制限時間の終わりにする
+  const finishedAt = timeUp ? Math.min(Date.now(), s.deadline) : Date.now()
+  const r: MockResult = { id: s.id, mode: s.mode, startedAt: s.startedAt, finishedAt, questionIds: s.questionIds, answers: s.answers, correctIds, timeUp }
   addMockResult(r)
   clearMockSession()
   return r
@@ -204,7 +206,12 @@ function MockRun() {
 
   const questions = useMemo(() => (session ? getQuestions(session.questionIds) : []), [session?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** 別の画面（タブ）でこの模試がすでに終わっていたら、記録を二重にしない */
+  const endedElsewhere = (s: MockSession) => getMockSession()?.id !== s.id
+  const goToResultOf = (id: string) => navigate(getMockHistory().some((r) => r.id === id) ? `/mock/result/${id}` : '/mock', { replace: true })
+
   const update = (patch: Partial<MockSession>) => {
+    if (session && endedElsewhere(session)) return goToResultOf(session.id)
     setSession((s) => {
       if (!s) return s
       const next = { ...s, ...patch }
@@ -216,9 +223,15 @@ function MockRun() {
   const finish = (timeUp: boolean) => {
     if (!session || finishedRef.current) return
     finishedRef.current = true
+    if (endedElsewhere(session)) return goToResultOf(session.id)
     const r = finishSession(session, timeUp)
     navigate(`/mock/result/${r.id}`, { replace: true })
   }
+
+  const panelRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (panel) panelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [panel])
 
   const remain = session ? session.deadline - now : 0
   useEffect(() => {
@@ -284,7 +297,7 @@ function MockRun() {
       </div>
 
       {panel && (
-        <section aria-label="問題一覧" className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+        <section ref={panelRef} aria-label="問題一覧" className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
           <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
             <span>■ 解答済</span>
             <span>□ 未解答</span>
@@ -314,13 +327,18 @@ function MockRun() {
       )}
 
       {confirmEnd && (
-        <section role="dialog" aria-label="終了の確認" className="rounded-2xl border-2 border-slate-800 bg-white p-4 dark:border-slate-300 dark:bg-slate-900">
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label="終了の確認"
+          className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-slate-800 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-300 dark:bg-slate-900"
+        >
           <p className="font-bold">試験を終了して採点しますか？</p>
           <p className="mt-1 text-sm">
             未解答 {questions.length - answeredCount}問・見直し {session.flags.length}問
           </p>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
+            <button type="button" autoFocus onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
               終了して採点
             </button>
             <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
@@ -442,8 +460,12 @@ function MockResultView({ id }: { id: string }) {
   if (!r) return <NotFoundPage />
   const def = modeDef(r.mode)
   const qs = getQuestions(r.questionIds)
+  // 点数は受験時の採点（保存した正答ID）で数える。問題データの更新で消えた問題があっても分母は受験時の問題数
   const correct = new Set(r.correctIds)
-  const rate = qs.length ? correct.size / qs.length : 0
+  const total = r.questionIds.length
+  const missing = total - qs.length
+  const rate = total ? correct.size / total : 0
+  const gap = Math.max(0, Math.ceil(def.passRate * total) - correct.size)
   const minutes = Math.round((r.finishedAt - r.startedAt) / 60000)
 
   // 大分類ごとの成績
@@ -465,16 +487,21 @@ function MockResultView({ id }: { id: string }) {
       </div>
       <section className="rounded-2xl bg-white p-5 text-center dark:bg-slate-900">
         <p className="text-4xl font-bold tabular-nums">
-          {correct.size} <span className="text-xl text-slate-400">/ {qs.length}</span>
+          {correct.size} <span className="text-xl text-slate-500 dark:text-slate-400">/ {total}</span>
         </p>
         <p className="mt-1 text-sm">正答率 {Math.round(rate * 100)}%</p>
         <p className={`mt-2 text-sm font-bold ${rate >= def.passRate ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'}`}>
-          {rate >= def.passRate ? '合格の目安（6割）に届いています' : '合格の目安（6割）まであと少し'}
+          {rate >= def.passRate
+            ? '合格の目安（6割）に届いています'
+            : rate >= def.passRate - 0.1
+              ? `合格の目安（6割）まであと少し（あと${gap}問）`
+              : `合格の目安（6割）まであと${gap}問`}
         </p>
         <p className="mt-1 text-xs text-slate-500">
           所要 {minutes}分／制限 {def.minutes}分{r.timeUp ? '（時間切れ）' : ''}
         </p>
-        <p className="mt-1 text-xs text-slate-500">※ 本番の採点は配点・IRT 方式によるため、正答率とは一致しません。</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">※ 本番の採点は配点・IRT 方式によるため、正答率とは一致しません。</p>
+        {missing > 0 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">問題データの更新で、{missing}問は表示できません（点数は受験時の採点です）。</p>}
       </section>
 
       {byDai.length > 0 && (
@@ -498,7 +525,7 @@ function MockResultView({ id }: { id: string }) {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">解答一覧</h2>
+          <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">解答一覧（○✕は受験時の採点）</h2>
           <label className="flex items-center gap-1.5 text-sm">
             <input type="checkbox" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} />
             間違い・未解答だけ

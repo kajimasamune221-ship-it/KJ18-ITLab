@@ -29,7 +29,8 @@ export function modeDef(mode: MockMode): MockModeDef {
 
 /** モードごとの出題対象 */
 export function poolOf(mode: MockMode, all: Question[]): Question[] {
-  const single = all.filter((q) => !q.group) // 長文の組問は模試に入れない（長文演習で扱う）
+  // 長文の組問は模試に入れない（長文演習で扱う）。並べ替え問題は模試の解答欄で扱えないので入れない
+  const single = all.filter((q) => !q.group && q.format !== 'order')
   switch (mode) {
     case 'IP':
       return single.filter((q) => q.levels.includes('IP') && q.kamoku !== 'B')

@@ -6,25 +6,42 @@ import type { Level } from './types'
 
 const PREFIX = 'kj18.'
 
+/**
+ * localStorage が使えないとき（プライベートモード・容量超過・無効化）の退避先。
+ * 画面を閉じるまではここに保存して、模試や復習が続けられるようにする
+ */
+const memory = new Map<string, string>()
+
 export function readJSON<T>(key: string, fallback: T): T {
+  let raw: string | null | undefined
   try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? (JSON.parse(raw) as T) : fallback
+    raw = localStorage.getItem(PREFIX + key)
+  } catch {
+    raw = undefined
+  }
+  if (raw === undefined || raw === null) raw = memory.get(PREFIX + key) ?? null
+  if (!raw) return fallback
+  try {
+    return JSON.parse(raw) as T
   } catch {
     return fallback
   }
 }
 
 export function writeJSON(key: string, value: unknown): boolean {
+  const text = JSON.stringify(value)
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    localStorage.setItem(PREFIX + key, text)
+    memory.delete(PREFIX + key)
     return true
   } catch {
+    memory.set(PREFIX + key, text)
     return false
   }
 }
 
 export function removeKey(key: string): void {
+  memory.delete(PREFIX + key)
   try {
     localStorage.removeItem(PREFIX + key)
   } catch {
@@ -76,19 +93,19 @@ export function getReviewQueue(): ReviewQueue {
   return readJSON<ReviewQueue>('review', {})
 }
 
-const DAY = 24 * 60 * 60 * 1000
-
-/** 1日の区切りはその日の 0 時（翌日の 0 時以降に復習対象になる） */
-function startOfDay(t: number): number {
+/** n 日後の 0 時（日付で数えるので、夏時間の切り替わりでもずれない）。1日の区切りは 0 時 */
+function startOfDayAfter(t: number, days: number): number {
   const d = new Date(t)
   d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() + days)
   return d.getTime()
 }
 
 /**
  * 解答を記録し、復習キューを更新する。
- * 誤答 → 1日後に出題（段階リセット）。
- * キューにある問題に正答 → 次の段階へ。14日の段階で正答したらキューから外す。
+ * 誤答 → 翌日に出題（段階リセット）。
+ * キューにある問題に、出題日以降に正答 → 次の段階へ。14日の段階で正答したらキューから外す。
+ * 出題日より前の正答（同じ日に何度も解いた など）では段階を進めない（間隔をあけて思い出すのが目的のため）
  */
 export function recordAnswer(questionId: string, correct: boolean, now = Date.now()): void {
   const log = getAnswerLog()
@@ -104,13 +121,20 @@ export function recordAnswer(questionId: string, correct: boolean, now = Date.no
   const queue = getReviewQueue()
   const item = queue[questionId]
   if (!correct) {
-    queue[questionId] = { stage: 0, due: startOfDay(now) + REVIEW_INTERVALS_DAYS[0] * DAY }
-  } else if (item) {
+    queue[questionId] = { stage: 0, due: startOfDayAfter(now, REVIEW_INTERVALS_DAYS[0]) }
+  } else if (item && now >= item.due) {
     const next = item.stage + 1
     if (next >= REVIEW_INTERVALS_DAYS.length) delete queue[questionId]
-    else queue[questionId] = { stage: next, due: startOfDay(now) + REVIEW_INTERVALS_DAYS[next] * DAY }
+    else queue[questionId] = { stage: next, due: startOfDayAfter(now, REVIEW_INTERVALS_DAYS[next]) }
   }
   writeJSON('review', queue)
+}
+
+/** 問題データから消えた問題を復習キューから外す（起動時に呼ぶ） */
+export function pruneReviewQueue(validIds: Set<string>): void {
+  const queue = getReviewQueue()
+  const kept = Object.fromEntries(Object.entries(queue).filter(([id]) => validIds.has(id)))
+  if (Object.keys(kept).length !== Object.keys(queue).length) writeJSON('review', kept)
 }
 
 /** 今日復習すべき問題ID */
@@ -215,25 +239,52 @@ export function exportAll(): string {
       if (k?.startsWith(PREFIX)) data[k.slice(PREFIX.length)] = JSON.parse(localStorage.getItem(k) ?? 'null')
     }
   } catch {
-    /* 読めない環境では空のまま */
+    /* 読めない環境では、メモリに退避した分だけ書き出す */
+  }
+  for (const [k, v] of memory) {
+    try {
+      data[k.slice(PREFIX.length)] = JSON.parse(v)
+    } catch {
+      /* 壊れた値は書き出さない */
+    }
   }
   return JSON.stringify({ app: 'KJ18-ITLab', version: 1, exportedAt: new Date().toISOString(), data }, null, 1)
 }
 
-/** exportAll の JSON を読み込む。成功したら true */
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** 読み込める項目と、その形の検査 */
+const IMPORT_SHAPES: Record<string, (v: unknown) => boolean> = {
+  level: (v) => v === 'IP' || v === 'FE' || v === 'AP',
+  answers: (v) => isObj(v) && Object.values(v).every((r) => isObj(r) && typeof r.attempts === 'number' && typeof r.correct === 'number' && typeof r.lastCorrect === 'boolean'),
+  review: (v) => isObj(v) && Object.values(v).every((r) => isObj(r) && typeof r.stage === 'number' && typeof r.due === 'number'),
+  lessonsDone: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
+  mockHistory: (v) => Array.isArray(v) && v.every((r) => isObj(r) && typeof r.id === 'string' && Array.isArray(r.questionIds) && Array.isArray(r.correctIds)),
+  mockSession: (v) => v === null || (isObj(v) && typeof v.id === 'string' && Array.isArray(v.questionIds) && typeof v.deadline === 'number'),
+  studyTime: (v) => isObj(v) && Object.values(v).every((x) => typeof x === 'number'),
+}
+
+/**
+ * exportAll の JSON を読み込む。形が正しければ書き込んで true（不正な項目が1つでもあれば何も書き込まない）。
+ * localStorage が使えない環境ではメモリに入る（画面を閉じるまで有効）
+ */
 export function importAll(json: string): boolean {
+  let parsed: { app?: string; data?: unknown }
   try {
-    const parsed = JSON.parse(json) as { app?: string; data?: Record<string, unknown> }
-    if (parsed.app !== 'KJ18-ITLab' || !parsed.data || typeof parsed.data !== 'object') return false
-    for (const [k, v] of Object.entries(parsed.data)) writeJSON(k, v)
-    return true
+    parsed = JSON.parse(json)
   } catch {
     return false
   }
+  if (parsed.app !== 'KJ18-ITLab' || !isObj(parsed.data)) return false
+  const entries = Object.entries(parsed.data).filter(([k]) => k in IMPORT_SHAPES)
+  if (entries.length === 0 || entries.some(([k, v]) => !IMPORT_SHAPES[k](v))) return false
+  entries.forEach(([k, v]) => writeJSON(k, v))
+  return true
 }
 
 /** 学習記録をすべて消す */
 export function resetAll(): void {
+  memory.clear()
   try {
     const keys: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
