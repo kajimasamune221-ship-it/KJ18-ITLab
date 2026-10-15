@@ -97,7 +97,7 @@
     "ref": {
       "daibunrui": 4,
       "chubunrui": 16,
-      "shobunrui": 5,
+      "shobunrui": 4,
       "syllabusVersion": "FE-0.1"
     },
     "format": "choice4",
@@ -127,7 +127,7 @@
     "ref": {
       "daibunrui": 4,
       "chubunrui": 16,
-      "shobunrui": 5,
+      "shobunrui": 4,
       "syllabusVersion": "FE-0.1"
     },
     "format": "choice4",
@@ -247,7 +247,7 @@
     "ref": {
       "daibunrui": 4,
       "chubunrui": 16,
-      "shobunrui": 4,
+      "shobunrui": 5,
       "syllabusVersion": "FE-0.1"
     },
     "format": "choice4",
@@ -277,7 +277,7 @@
     "ref": {
       "daibunrui": 4,
       "chubunrui": 16,
-      "shobunrui": 4,
+      "shobunrui": 5,
       "syllabusVersion": "FE-0.1"
     },
     "format": "choice4",
@@ -428,7 +428,7 @@
     "ref": {
       "daibunrui": 4,
       "chubunrui": 16,
-      "shobunrui": 5,
+      "shobunrui": 4,
       "syllabusVersion": "FE-0.1"
     },
     "format": "choice4",
