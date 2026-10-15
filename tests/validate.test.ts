@@ -20,10 +20,20 @@ import { parseProgram, runProgram } from '../src/pseudo'
 
 const DATA = join(__dirname, '../src/data')
 
+/** 読めなかった JSON（並行して書いている途中のファイルなど）。他のファイルの検査は続ける */
+const parseErrors: string[] = []
+
 function loadDir<T>(dir: string): { file: string; data: T }[] {
   return readdirSync(join(DATA, dir))
     .filter((f) => f.endsWith('.json'))
-    .map((f) => ({ file: `${dir}/${f}`, data: JSON.parse(readFileSync(join(DATA, dir, f), 'utf8')) as T }))
+    .flatMap((f) => {
+      try {
+        return [{ file: `${dir}/${f}`, data: JSON.parse(readFileSync(join(DATA, dir, f), 'utf8')) as T }]
+      } catch (e) {
+        parseErrors.push(`${dir}/${f}: ${(e as Error).message}`)
+        return []
+      }
+    })
 }
 
 const lessonFiles = loadDir<Lesson>('lessons')
@@ -64,6 +74,12 @@ function refProblems(ref: Question['ref'] | undefined): string[] {
   if (!KNOWN_SYLLABUS_IDS.includes(ref.syllabusVersion)) out.push(`syllabusVersion ${ref.syllabusVersion} が未知`)
   return out
 }
+
+describe('JSON', () => {
+  it('src/data の JSON がすべて読める', () => {
+    expect(parseErrors).toEqual([])
+  })
+})
 
 describe('ID', () => {
   it('問題IDが重複しない', () => {
