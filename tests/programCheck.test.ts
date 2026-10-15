@@ -66,3 +66,32 @@ describe('科目B 問題の検算', () => {
     expect(checkQuestionProgram(q)).toEqual([])
   })
 })
+
+describe('検算の厳しさ（レビューの指摘）', () => {
+  const code = `○整数型: f()\n  return 6`
+  it('部分一致では正答としない（"16" の中の "6"）', () => {
+    const q = { ...base, choices: ['16', '6', '26', '36'], answer: 0, program: { code, cases: [{ call: 'f()', returns: '6' }] } } as unknown as Question
+    expect(checkQuestionProgram(q).some((e) => e.includes('値として含まれない'))).toBe(true)
+  })
+  it('「6 を返す」のような文は正答として認める', () => {
+    const q = { ...base, choices: ['16 を返す', '6 を返す', '26 を返す', '36 を返す'], answer: 1, program: { code, cases: [{ call: 'f()', returns: '6' }] } } as unknown as Question
+    expect(checkQuestionProgram(q)).toEqual([])
+  })
+  it('returns も output も無いケースは誤り', () => {
+    const q = { ...base, choices: ['1', '2', '3', '6'], answer: 3, program: { code, cases: [{ call: 'f()' }] } } as unknown as Question
+    expect(checkQuestionProgram(q).length).toBeGreaterThan(0)
+  })
+  it('選択肢の文と空欄の中身が対応していないものを検出する', () => {
+    const q = {
+      ...base,
+      choices: ['aの要素数 − 1', 'aの要素数', 'aの要素数 + 1', '1'],
+      answer: 1,
+      program: { code: sumCode, blanks: ['a'], fills: [['aの要素数 − 1'], ['aの要素数'], ['1'], ['aの要素数 + 1']], cases: [{ call: 'sum({3, 5, 7})', returns: '15' }] },
+    } as unknown as Question
+    expect(checkQuestionProgram(q).some((e) => e.includes('書かれていない'))).toBe(true)
+  })
+  it('実数の戻り値は数として比べる', () => {
+    const q = { ...base, choices: ['1', '2', '3', '4'], answer: 2, program: { code: '○実数型: f()\n  return 3', cases: [{ call: 'f()', returns: '3' }] } } as unknown as Question
+    expect(checkQuestionProgram(q)).toEqual([])
+  })
+})

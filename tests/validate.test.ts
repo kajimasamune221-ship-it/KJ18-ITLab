@@ -54,7 +54,7 @@ const FORMATS = new Set(['choice4', 'calc', 'trace', 'order', 'fill'])
 const NEW_TERMS = ['AI駆動開発', 'MCP', 'QUIC', 'パスキー', 'プロンプトインジェクション']
 
 /** 日本語では使わない簡体字（KJ17-SPI の validate と同じ一覧） */
-const SIMPLIFIED = new Set([...'们这说对时间问题应该还过发现实际觉认为经济习书读听语话请让给东车门马鸟鱼长开关头买卖钱银铁错误选择确计处复杂单总结图样观边连运进远办动务师统层岁节约级线练组织细终绍续编缘罗聪职联肃脑药虽见规视览订讨训议讯记讲许论设访证评识诉试诗详诸谁调谈谢谱贝负贡财责贤败货质贩贪贫购贯贵贷费贺资赏赔赖赛赞赠趋跃轨轮软转轻较辅辆辈辉输达迁迈违迟适递逻遗邮郑释针钟钢铃铜链锁锅锻镇镜闪闭闲闷闹闻阀阅队阳阴阵阶陆陈险隐难雾韦页项顺须顾顿预领频额风飞饭饮饰饱饿馆驱驾验骑骗鲜鸡鸣鸭齐齿龙'])
+const SIMPLIFIED = new Set([...'们这说对时间问题应该还过发现实际觉认为经济习书读听语话请让给东车门马鸟鱼长开关头买卖钱银铁错误选择确计处复杂单总结图样观边连运进远办动务师统层岁节约级线练组织细终绍续编缘罗聪职联肃脑药虽见规视览订讨训议讯记讲许论设访证评识诉试诗详诸谁调谈谢谱贝负贡财责贤败货质贩贪贫购贯贵贷费贺资赏赔赖赛赞赠趋跃轨轮软转轻较辅辆辈辉输达迁迈违迟适递逻遗邮郑释针钟钢铃铜链锁锅锻镇镜闪闭闲闷闹闻阀阅队阳阴阵阶陆陈险隐难雾韦页项顺须顾顿预领频额风飞饭饮饰饱饿馆驱驾验骑骗鲜鸡鸣鸭齐齿龙网络云库储码类环际档键权杀护盘测击员帐户亿'])
 
 function eachString(v: unknown, path: string, fn: (s: string, path: string) => void) {
   if (typeof v === 'string') fn(v, path)
@@ -127,7 +127,7 @@ describe('問題', () => {
             if (shouldBeCorrect && !n.startsWith('正しい')) errs.push(`choiceNotes[${i}] は正答なのに「正しい」で始まらない`)
             if (!shouldBeCorrect && !n.startsWith('誤り')) errs.push(`choiceNotes[${i}] は誤答なのに「誤り」で始まらない`)
           })
-      } else if (q.format === 'calc' || q.format === 'fill') {
+      } else if (q.format === 'calc' || q.format === 'fill' || q.format === 'trace') {
         if (!(typeof q.answer === 'string' || typeof q.answer === 'number') || String(q.answer).trim() === '') errs.push('answer は空でない文字列か数値')
       } else if (q.format === 'order') {
         const a = q.answer
@@ -204,6 +204,13 @@ describe('レッスン', () => {
 })
 
 describe('章末テスト', () => {
+  it('章末テストの id と中分類が重複しない', () => {
+    const ids = tests.map((t) => t.id)
+    const chus = tests.map((t) => t.chubunrui)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(new Set(chus).size).toBe(chus.length)
+    for (const f of testFiles) expect(f.file, f.file).toBe(`tests/c${f.data.chubunrui}.json`)
+  })
   for (const t of tests) {
     it(t.id, () => {
       const missing = t.questionIds.filter((id) => !questionIds.has(id))
@@ -250,11 +257,17 @@ describe('出題数とバランス', () => {
     const bad: string[] = []
     for (const [chu, counts] of byChapter) {
       const total = counts.reduce((a, b) => a + b, 0)
-      if (total < 20) continue
-      counts.forEach((n, i) => {
-        const r = n / total
-        if (r < 0.15 || r > 0.35) bad.push(`中分類${chu} ${'アイウエ'[i]}: ${n}/${total}`)
-      })
+      if (total >= 20) {
+        counts.forEach((n, i) => {
+          const r = n / total
+          if (r < 0.15 || r > 0.35) bad.push(`中分類${chu} ${'アイウエ'[i]}: ${n}/${total}`)
+        })
+      } else if (total >= 4) {
+        // 問題が少ない中分類でも、1つの位置に半分を超えて集まらないこと
+        counts.forEach((n, i) => {
+          if (n / total > 0.5) bad.push(`中分類${chu} ${'アイウエ'[i]}: ${n}/${total}（少数でも偏り）`)
+        })
+      }
     }
     expect(bad).toEqual([])
   })
@@ -263,7 +276,10 @@ describe('出題数とバランス', () => {
 describe('表記', () => {
   it('新制度で追加された用語を主題にする問題・用語カードに new: true が付いている', () => {
     const bad: string[] = []
-    for (const q of questions) if (NEW_TERMS.some((t) => q.stem.includes(t)) && !q.new) bad.push(q.id)
+    for (const q of questions) {
+      const correctChoice = q.format === 'choice4' && typeof q.answer === 'number' ? (q.choices?.[q.answer] ?? '') : ''
+      if (NEW_TERMS.some((t) => q.stem.includes(t) || correctChoice.includes(t)) && !q.new) bad.push(q.id)
+    }
     for (const l of lessons)
       l.blocks.forEach((b, i) => {
         if (b.type === 'term' && NEW_TERMS.some((t) => b.term.includes(t)) && !b.new) bad.push(`${l.id} blocks[${i}]`)

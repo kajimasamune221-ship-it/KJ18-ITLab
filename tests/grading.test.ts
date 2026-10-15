@@ -34,3 +34,26 @@ describe('採点', () => {
     expect(isCorrect(q, [0, 1, 2])).toBe(false)
   })
 })
+
+describe('採点（レビューの指摘）', () => {
+  const calc = (answer: string) => ({ ...base, format: 'calc', answer }) as Question
+  it('複数の値の答えは1つの数につなげない', () => {
+    expect(isCorrect(calc('2 4 6'), '246')).toBe(false)
+    expect(isCorrect(calc('2 4 6'), '2, 4, 6')).toBe(true)
+    expect(isCorrect(calc('2 4 6'), '２　４　６')).toBe(true)
+    expect(isCorrect(calc('1, 2'), '12')).toBe(false)
+  })
+  it('桁区切りのカンマは取り除く', () => {
+    expect(isCorrect(calc('1024'), '1,024')).toBe(true)
+    expect(isCorrect(calc('1500000'), '1,500,000')).toBe(true)
+  })
+  it('マイナス記号のゆれ（−・－・ASCII）', () => {
+    expect(isCorrect(calc('-1'), '−1')).toBe(true)
+    expect(isCorrect(calc('−1'), '-1')).toBe(true)
+    expect(isCorrect(calc('-1'), '－１')).toBe(true)
+  })
+  it('16進表記などを数として読まない', () => {
+    expect(isCorrect(calc('16'), '0x10')).toBe(false)
+    expect(isCorrect(calc('100'), '1e2')).toBe(false)
+  })
+})
