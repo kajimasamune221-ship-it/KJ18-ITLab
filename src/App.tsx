@@ -1,0 +1,20 @@
+import type { RouteObject } from 'react-router-dom'
+import Layout from './components/Layout'
+import HomePage from './pages/HomePage'
+import ChaptersPage from './pages/ChaptersPage'
+import LessonPage from './pages/LessonPage'
+import QuizPage from './pages/QuizPage'
+import NotFoundPage from './pages/NotFoundPage'
+
+export const routes: RouteObject[] = [
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/chapters', element: <ChaptersPage /> },
+      { path: '/lesson/:id', element: <LessonPage /> },
+      { path: '/quiz/:kind/:id?', element: <QuizPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]

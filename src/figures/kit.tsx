@@ -1,0 +1,188 @@
+/**
+ * 図解用の小さな SVG 部品。配色は index.css の --fig-* 変数（ダークモード対応）。
+ * 色だけで意味を伝えないよう、部品には必ず文字ラベルを付ける。
+ */
+import { motion } from 'framer-motion'
+import type { ReactNode } from 'react'
+
+export interface FigureProps {
+  /** StepPlayer の現在のコマ（0始まり）。対話型ツールでは使わない */
+  step: number
+}
+
+export const C = {
+  fg: 'var(--fig-fg)',
+  muted: 'var(--fig-muted)',
+  bg: 'var(--fig-bg)',
+  panel: 'var(--fig-panel)',
+  line: 'var(--fig-line)',
+  accent: 'var(--fig-accent)',
+  accentSoft: 'var(--fig-accent-soft)',
+  warn: 'var(--fig-warn)',
+  warnSoft: 'var(--fig-warn-soft)',
+  info: 'var(--fig-info)',
+  infoSoft: 'var(--fig-info-soft)',
+  ok: 'var(--fig-ok)',
+  okSoft: 'var(--fig-ok-soft)',
+  amber: 'var(--fig-amber)',
+  amberSoft: 'var(--fig-amber-soft)',
+} as const
+
+/** 図全体の枠。viewBox の幅に合わせて横幅いっぱいに伸縮する */
+export function Svg({ w, h, title, children }: { w: number; h: number; title: string; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title} className="block h-auto w-full select-none" style={{ color: C.fg }}>
+      <title>{title}</title>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill={C.line} />
+        </marker>
+        <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill={C.accent} />
+        </marker>
+        <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill={C.warn} />
+        </marker>
+      </defs>
+      {children}
+    </svg>
+  )
+}
+
+/** ラベル付きの箱（機器・サーバなど）。active で強調する */
+export function Box({
+  x,
+  y,
+  w,
+  h,
+  label,
+  sub,
+  active = false,
+  tone = 'accent',
+  dim = false,
+  rx = 8,
+  fontSize = 13,
+}: {
+  x: number
+  y: number
+  w: number
+  h: number
+  label: string
+  sub?: string
+  active?: boolean
+  tone?: 'accent' | 'info' | 'warn' | 'ok' | 'amber'
+  dim?: boolean
+  rx?: number
+  fontSize?: number
+}) {
+  const stroke = active ? C[tone] : C.line
+  const fill = active ? C[`${tone}Soft` as const] : C.panel
+  return (
+    <motion.g animate={{ opacity: dim ? 0.35 : 1 }} transition={{ duration: 0.3 }}>
+      <motion.rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} stroke={stroke} animate={{ strokeWidth: active ? 3 : 1.5 }} />
+      <text x={x + w / 2} y={y + h / 2 + (sub ? -3 : fontSize * 0.36)} textAnchor="middle" fontSize={fontSize} fontWeight={700} fill={C.fg}>
+        {label}
+      </text>
+      {sub && (
+        <text x={x + w / 2} y={y + h / 2 + 13} textAnchor="middle" fontSize={fontSize - 3} fill={C.muted}>
+          {sub}
+        </text>
+      )}
+    </motion.g>
+  )
+}
+
+/** 線（矢印）。active で強調色 */
+export function Line({
+  x1,
+  y1,
+  x2,
+  y2,
+  active = false,
+  arrow = false,
+  dashed = false,
+  tone = 'accent',
+}: {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  active?: boolean
+  arrow?: boolean
+  dashed?: boolean
+  tone?: 'accent' | 'warn'
+}) {
+  const color = active ? C[tone] : C.line
+  const marker = arrow ? `url(#${active ? `arrow-${tone}` : 'arrow'})` : undefined
+  return (
+    <line
+      x1={x1}
+      y1={y1}
+      x2={x2}
+      y2={y2}
+      stroke={color}
+      strokeWidth={active ? 3 : 1.8}
+      strokeDasharray={dashed ? '6 5' : undefined}
+      markerEnd={marker}
+    />
+  )
+}
+
+/** 文字（中央寄せが既定） */
+export function Label({
+  x,
+  y,
+  children,
+  size = 12,
+  anchor = 'middle',
+  color = C.fg,
+  weight = 400,
+  mono = false,
+}: {
+  x: number
+  y: number
+  children: ReactNode
+  size?: number
+  anchor?: 'start' | 'middle' | 'end'
+  color?: string
+  weight?: number
+  mono?: boolean
+}) {
+  return (
+    <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={color} fontWeight={weight} style={mono ? { fontFamily: 'var(--font-mono)' } : undefined}>
+      {children}
+    </text>
+  )
+}
+
+/** 移動するデータ（封筒・パケット）。番号や文字のラベル付き */
+export function Token({
+  x,
+  y,
+  label,
+  tone = 'accent',
+  w = 34,
+  h = 22,
+  visible = true,
+}: {
+  x: number
+  y: number
+  label: string
+  tone?: 'accent' | 'warn' | 'info' | 'ok' | 'amber'
+  w?: number
+  h?: number
+  visible?: boolean
+}) {
+  return (
+    <motion.g
+      initial={false}
+      animate={{ x: x - w / 2, y: y - h / 2, opacity: visible ? 1 : 0 }}
+      transition={{ duration: 0.9, ease: 'easeInOut' }}
+    >
+      <rect width={w} height={h} rx={5} fill={C[tone]} />
+      <text x={w / 2} y={h / 2 + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.bg}>
+        {label}
+      </text>
+    </motion.g>
+  )
+}

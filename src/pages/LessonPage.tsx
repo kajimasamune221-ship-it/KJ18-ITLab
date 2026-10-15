@@ -1,0 +1,116 @@
+import { Link, useParams } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react'
+import { LESSONS, getLesson, getQuestion, practiceQuestions } from '../lib/data'
+import { findChubunrui } from '../data/syllabus'
+import { recordAnswer } from '../lib/storage'
+import { LEVELS, LEVEL_LABEL } from '../lib/types'
+import Markdown from '../components/Markdown'
+import FigureView from '../components/FigureView'
+import TermCard from '../components/TermCard'
+import QuestionCard from '../components/QuestionCard'
+import LevelBadges from '../components/LevelBadges'
+import NotFoundPage from './NotFoundPage'
+
+export default function LessonPage() {
+  const { id = '' } = useParams()
+  const lesson = getLesson(id)
+  if (!lesson) return <NotFoundPage />
+
+  const chu = findChubunrui(lesson.ref.chubunrui)
+  const idx = LESSONS.indexOf(lesson)
+  const prev = LESSONS[idx - 1]
+  const next = LESSONS[idx + 1]
+  let checkNo = 0
+
+  return (
+    <article className="space-y-5">
+      <header>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          <Link to="/chapters" className="hover:underline">
+            中分類{lesson.ref.chubunrui} {chu?.name}
+          </Link>{' '}
+          ／ 小分類{lesson.ref.shobunrui}
+        </p>
+        <h1 className="mt-1 text-xl font-bold sm:text-2xl">{lesson.title}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <LevelBadges levels={lesson.levels} />
+          <span className="text-xs text-slate-400">準拠：{lesson.ref.syllabusVersion}</span>
+        </div>
+      </header>
+
+      {lesson.blocks.map((b, i) => {
+        switch (b.type) {
+          case 'text':
+            return <Markdown key={i} md={b.md} className="text-[15px] sm:text-base" />
+          case 'figure':
+            return <FigureView key={i} name={b.component} caption={b.caption} />
+          case 'animation':
+            return <FigureView key={i} name={b.component} caption={b.caption} steps={b.steps} />
+          case 'term':
+            return <TermCard key={i} term={b} />
+          case 'check': {
+            const q = getQuestion(b.questionId)
+            if (!q) return null
+            checkNo++
+            return (
+              <QuestionCard
+                key={`${i}-${q.id}`}
+                question={q}
+                label={`確認問題 ${checkNo}`}
+                onAnswered={(ok) => recordAnswer(q.id, ok)}
+              />
+            )
+          }
+        }
+      })}
+
+      <section className="space-y-3 rounded-2xl border-2 border-teal-600 bg-white p-4 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 font-bold">
+          <ClipboardList className="h-5 w-5 text-teal-700" />
+          このレッスンの問題
+        </h2>
+        <Link to={`/quiz/lesson/${lesson.id}`} className="block rounded-xl bg-teal-700 px-4 py-3 text-center font-bold text-white hover:bg-teal-800">
+          小テスト（{lesson.quizIds.length}問）
+        </Link>
+        <div className="grid grid-cols-3 gap-2">
+          {LEVELS.map((lv) => {
+            const n = practiceQuestions(lesson.ref.chubunrui, lesson.ref.shobunrui, lv).length
+            return n > 0 ? (
+              <Link
+                key={lv}
+                to={`/quiz/practice/${lesson.id}?level=${lv}`}
+                className="rounded-xl border border-slate-300 px-2 py-2 text-center text-sm hover:border-teal-500 dark:border-slate-600"
+              >
+                <span className="block font-bold">{LEVEL_LABEL[lv]}</span>
+                <span className="text-xs text-slate-500">演習 {n}問</span>
+              </Link>
+            ) : (
+              <span key={lv} className="rounded-xl border border-dashed border-slate-200 px-2 py-2 text-center text-xs text-slate-400 dark:border-slate-700">
+                {LEVEL_LABEL[lv]}
+                <br />
+                準備中
+              </span>
+            )
+          })}
+        </div>
+      </section>
+
+      <nav className="flex justify-between gap-2 text-sm">
+        {prev ? (
+          <Link to={`/lesson/${prev.id}`} className="flex min-w-0 items-center gap-1 text-teal-700 hover:underline dark:text-teal-300">
+            <ChevronLeft className="h-4 w-4 shrink-0" />
+            <span className="truncate">{prev.title}</span>
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next && (
+          <Link to={`/lesson/${next.id}`} className="flex min-w-0 items-center gap-1 text-right text-teal-700 hover:underline dark:text-teal-300">
+            <span className="truncate">{next.title}</span>
+            <ChevronRight className="h-4 w-4 shrink-0" />
+          </Link>
+        )}
+      </nav>
+    </article>
+  )
+}
