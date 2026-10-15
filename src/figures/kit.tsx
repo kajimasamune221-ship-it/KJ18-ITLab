@@ -34,7 +34,8 @@ export const C = {
  */
 export function Svg({ w, h, title, children, minWidth = 560 }: { w: number; h: number; title: string; children: ReactNode; minWidth?: number }) {
   return (
-    <div className="overflow-x-auto overscroll-x-contain">
+    <div>
+      <div className="overflow-x-auto overscroll-x-contain">
       <svg
         viewBox={`0 0 ${w} ${h}`}
         role="img"
@@ -62,6 +63,7 @@ export function Svg({ w, h, title, children, minWidth = 560 }: { w: number; h: n
         </defs>
         {children}
       </svg>
+      </div>
       <p className="mt-1 text-center text-[11px] text-slate-400 sm:hidden" aria-hidden>
         ← 図は横にスクロールできます →
       </p>
@@ -98,13 +100,13 @@ export function Box({
   const stroke = active ? C[tone] : C.line
   const fill = active ? C[`${tone}Soft` as const] : C.panel
   return (
-    <motion.g animate={{ opacity: dim ? 0.35 : 1 }} transition={{ duration: 0.3 }}>
-      <motion.rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} stroke={stroke} animate={{ strokeWidth: active ? 3 : 1.5 }} />
+    <motion.g initial={false} animate={{ opacity: dim ? 0.35 : 1 }} transition={{ duration: 0.3 }}>
+      <motion.rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} stroke={stroke} initial={false} animate={{ strokeWidth: active ? 3 : 1.5 }} />
       <text x={x + w / 2} y={y + h / 2 + (sub ? -3 : fontSize * 0.36)} textAnchor="middle" fontSize={fontSize} fontWeight={700} fill={C.fg}>
         {label}
       </text>
       {sub && (
-        <text x={x + w / 2} y={y + h / 2 + 13} textAnchor="middle" fontSize={fontSize - 3} fill={C.muted}>
+        <text x={x + w / 2} y={y + h / 2 + 13} textAnchor="middle" fontSize={fontSize - 3} fill={active ? C.fg : C.muted} fillOpacity={active ? 0.8 : 1}>
           {sub}
         </text>
       )}
