@@ -41,6 +41,6 @@ export function chapterTestOf(chubunrui: number): ChapterTest | undefined {
 /** 小分類の演習問題（レベルで絞り込み） */
 export function practiceQuestions(chubunrui: number, shobunrui: number, level?: Level): Question[] {
   return QUESTIONS.filter(
-    (q) => q.ref.chubunrui === chubunrui && q.ref.shobunrui === shobunrui && !q.id.includes('-t-') && (!level || q.levels.includes(level)),
+    (q) => q.ref.chubunrui === chubunrui && q.ref.shobunrui === shobunrui && !q.id.includes('-t-') && !q.group && (!level || q.levels.includes(level)),
   )
 }
