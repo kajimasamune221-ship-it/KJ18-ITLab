@@ -11,6 +11,7 @@ import MockPage from './pages/MockPage'
 import RecordsPage from './pages/RecordsPage'
 import GlossaryPage from './pages/GlossaryPage'
 import ReviewPage from './pages/ReviewPage'
+import LongformPage from './pages/LongformPage'
 
 export const routes: RouteObject[] = [
   {
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
       { path: '/records', element: <RecordsPage /> },
       { path: '/glossary', element: <GlossaryPage /> },
       { path: '/review', element: <ReviewPage /> },
+      { path: '/longform/:group?', element: <LongformPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

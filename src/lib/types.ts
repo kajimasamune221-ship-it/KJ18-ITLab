@@ -67,6 +67,8 @@ export interface Question {
   passage?: string
   /** 長文読解型（L3）の組問のグループID（例 "c16-l1"） */
   group?: string
+  /** 組問の題名（同じ group で同じにする） */
+  groupTitle?: string
 }
 
 /**

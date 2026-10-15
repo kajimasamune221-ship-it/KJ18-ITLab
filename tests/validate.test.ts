@@ -135,6 +135,8 @@ describe('組問', () => {
     for (const [g, qs] of groups) {
       if (qs.length < 2) bad.push(`${g}: ${qs.length}問`)
       if (new Set(qs.map((q) => q.passage)).size !== 1) bad.push(`${g}: passage が一致しない`)
+      if (new Set(qs.map((q) => q.groupTitle)).size !== 1 || !qs[0].groupTitle) bad.push(`${g}: groupTitle がない・一致しない`)
+      if (qs.some((q) => !q.id.includes('-l-'))) bad.push(`${g}: 組問の ID は q-c{中分類}-l-NNN にする`)
     }
     expect(bad).toEqual([])
   })

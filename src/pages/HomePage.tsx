@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronRight, Code2, Images, Library, RotateCcw, Timer, type LucideIcon } from 'lucide-react'
+import { BookOpen, ChevronRight, Code2, FileText, Images, Library, RotateCcw, Timer, type LucideIcon } from 'lucide-react'
 import { LESSONS, QUESTIONS } from '../lib/data'
 import { dueReviewIds, getAnswerLog, getCompletedLessons } from '../lib/storage'
 import { LEVELS, LEVEL_LABEL, type Level } from '../lib/types'
@@ -94,6 +94,7 @@ export default function HomePage() {
           道具
         </h2>
         <ToolLink to="/mock" icon={Timer} title="模擬試験" sub="本番と同じ問題数・時間で解く" />
+        <ToolLink to="/longform" icon={FileText} title="長文演習（応用情報レベル）" sub="事例を読んで組になった設問に答える。目安は1問7分" />
         <ToolLink to="/tracer" icon={Code2} title="擬似言語トレーサ" sub="科目B のプログラムを1行ずつ実行して変数を追う" />
         <ToolLink to="/glossary" icon={Library} title="用語辞典" sub="レッスンの用語を検索。新制度で追加された用語で絞り込み" />
         <ToolLink to="/figures" icon={Images} title="図解ギャラリー" sub="アニメーションと計算ツールの一覧" />
