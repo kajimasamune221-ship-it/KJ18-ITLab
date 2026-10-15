@@ -4,6 +4,9 @@ import Markdown from './Markdown'
 import FigureView from './FigureView'
 import { CHOICE_LABELS, LEVEL_LABEL, type Question } from '../lib/types'
 import { isCorrect, type Response } from '../lib/grading'
+import { fillBlanks } from '../lib/programCheck'
+import CodeView from './CodeView'
+import PseudoTracer from './PseudoTracer'
 
 interface Props {
   question: Question
@@ -21,6 +24,7 @@ export default function QuestionCard({ question: q, label, onAnswered }: Props) 
   const [response, setResponse] = useState<Response | null>(null)
   const [input, setInput] = useState('')
   const [order, setOrder] = useState<number[]>([])
+  const [showTracer, setShowTracer] = useState(false)
   const answered = response !== null
   const correct = answered && isCorrect(q, response)
 
@@ -43,7 +47,18 @@ export default function QuestionCard({ question: q, label, onAnswered }: Props) 
         {q.new && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200">新制度</span>}
       </header>
 
+      {q.passage && (
+        <details open className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
+          <summary className="cursor-pointer text-sm font-bold text-slate-600 dark:text-slate-300">本文（事例）</summary>
+          <Markdown md={q.passage} className="mt-2 text-[15px]" />
+        </details>
+      )}
       <Markdown md={q.stem} className="text-[15px] sm:text-base" />
+      {q.program && (
+        <div className="mt-3">
+          <CodeView code={q.program.code} />
+        </div>
+      )}
       {q.figure && (
         <div className="mt-4">
           <FigureView name={q.figure} />
@@ -160,6 +175,28 @@ export default function QuestionCard({ question: q, label, onAnswered }: Props) 
           <Markdown md={q.explanation} className="text-sm sm:text-[15px]" />
           {typeof q.source === 'object' && <p className="mt-2 text-xs text-slate-500">出典：{q.source.ipa}</p>}
         </section>
+      )}
+
+      {answered && q.program && (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => setShowTracer((v) => !v)}
+            aria-expanded={showTracer}
+            className="rounded-xl border-2 border-teal-700 px-4 py-2 text-sm font-bold text-teal-800 dark:text-teal-300"
+          >
+            {showTracer ? 'トレーサを閉じる' : 'トレーサで動きを確かめる'}
+          </button>
+          {showTracer && (
+            <div className="mt-3">
+              <PseudoTracer
+                code={q.program.blanks?.length && typeof q.answer === 'number' ? fillBlanks(q.program, q.answer) : q.program.code}
+                call={q.program.cases[0]?.call}
+                editable
+              />
+            </div>
+          )}
+        </div>
       )}
     </article>
   )

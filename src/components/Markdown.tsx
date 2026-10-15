@@ -6,14 +6,25 @@ import { Fragment, type ReactNode } from 'react'
  * のみ（外部ライブラリを使わず、オフラインで軽く動かすため）。
  */
 export default function Markdown({ md, className = '' }: { md: string; className?: string }) {
-  const blocks = md.replace(/\r\n/g, '\n').split(/\n{2,}/)
-  return (
-    <div className={`space-y-3 leading-relaxed ${className}`}>
-      {blocks.map((b, i) => (
-        <Fragment key={i}>{renderBlock(b.trim())}</Fragment>
-      ))}
-    </div>
-  )
+  // ``` で囲んだコードは空行を含んでも1つのブロックにする
+  const segments = md.replace(/\r\n/g, '\n').split(/^```[^\n]*\n([\s\S]*?)^```\s*$/m)
+  const nodes: ReactNode[] = []
+  segments.forEach((seg, si) => {
+    if (si % 2 === 1) {
+      nodes.push(
+        <pre key={`c${si}`} className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-[13px] leading-6 sm:text-sm dark:border-slate-700 dark:bg-slate-950">
+          {seg.replace(/\n$/, '')}
+        </pre>,
+      )
+      return
+    }
+    seg
+      .split(/\n{2,}/)
+      .map((b) => b.trim())
+      .filter(Boolean)
+      .forEach((b, i) => nodes.push(<Fragment key={`${si}-${i}`}>{renderBlock(b)}</Fragment>))
+  })
+  return <div className={`space-y-3 leading-relaxed ${className}`}>{nodes}</div>
 }
 
 function renderBlock(block: string): ReactNode {

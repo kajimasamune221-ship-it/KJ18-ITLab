@@ -329,3 +329,23 @@ describe('トレース', () => {
     expect(displayValue({ t: 'str', v: 'abc' })).toBe('abc')
   })
 })
+
+describe('トレーサの見本', async () => {
+  const { TRACER_SAMPLES } = await import('../src/data/tracerSamples')
+  const expected: Record<string, string> = {
+    sum: '18',
+    fact: '24',
+    gcd: '12',
+    bubble: '{1, 3, 4, 5, 8}',
+    bsearch: '6',
+    fib: '{1, 1, 2, 3, 5, 8, 13, 21}',
+    digits: '5',
+  }
+  for (const s of TRACER_SAMPLES) {
+    it(`${s.title} が動く`, () => {
+      const r = runProgram(s.code, s.call)
+      if (s.id === 'primes') expect(r.output).toEqual(['2', '3', '5', '7', '11', '13', '17', '19', '23', '29'])
+      else expect(formatValue(r.value)).toBe(expected[s.id])
+    })
+  }
+})

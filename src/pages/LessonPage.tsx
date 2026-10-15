@@ -8,6 +8,7 @@ import Markdown from '../components/Markdown'
 import FigureView from '../components/FigureView'
 import TermCard from '../components/TermCard'
 import QuestionCard from '../components/QuestionCard'
+import PseudoTracer from '../components/PseudoTracer'
 import LevelBadges from '../components/LevelBadges'
 import NotFoundPage from './NotFoundPage'
 
@@ -48,6 +49,13 @@ export default function LessonPage() {
             return <FigureView key={i} name={b.component} caption={b.caption} steps={b.steps} />
           case 'term':
             return <TermCard key={i} term={b} />
+          case 'program':
+            return (
+              <figure key={i} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-900">
+                {b.caption && <figcaption className="mb-2 text-sm font-bold text-slate-600 dark:text-slate-300">{b.caption}</figcaption>}
+                <PseudoTracer code={b.code} call={b.call} editable />
+              </figure>
+            )
           case 'check': {
             const q = getQuestion(b.questionId)
             if (!q) return null
