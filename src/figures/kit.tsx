@@ -28,24 +28,44 @@ export const C = {
   amberSoft: 'var(--fig-amber-soft)',
 } as const
 
-/** 図全体の枠。viewBox の幅に合わせて横幅いっぱいに伸縮する */
-export function Svg({ w, h, title, children }: { w: number; h: number; title: string; children: ReactNode }) {
+/**
+ * 図全体の枠。viewBox の幅に合わせて横幅いっぱいに伸縮する。
+ * スマホでは文字が小さくなりすぎないよう、最小幅（既定 560px）を保って図の中だけ横にスクロールさせる
+ */
+export function Svg({ w, h, title, children, minWidth = 560 }: { w: number; h: number; title: string; children: ReactNode; minWidth?: number }) {
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title} className="block h-auto w-full select-none" style={{ color: C.fg }}>
-      <title>{title}</title>
-      <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L10 5L0 10z" fill={C.line} />
-        </marker>
-        <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L10 5L0 10z" fill={C.accent} />
-        </marker>
-        <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L10 5L0 10z" fill={C.warn} />
-        </marker>
-      </defs>
-      {children}
-    </svg>
+    <div className="overflow-x-auto overscroll-x-contain">
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        role="img"
+        aria-label={title}
+        className="block h-auto w-full select-none"
+        style={{ color: C.fg, minWidth: Math.min(minWidth, w) }}
+      >
+        <title>{title}</title>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill={C.line} />
+          </marker>
+          <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill={C.accent} />
+          </marker>
+          <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill={C.warn} />
+          </marker>
+          <marker id="arrow-info" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill={C.info} />
+          </marker>
+          <marker id="arrow-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill={C.ok} />
+          </marker>
+        </defs>
+        {children}
+      </svg>
+      <p className="mt-1 text-center text-[11px] text-slate-400 sm:hidden" aria-hidden>
+        ← 図は横にスクロールできます →
+      </p>
+    </div>
   )
 }
 

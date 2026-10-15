@@ -5,6 +5,7 @@ import ChaptersPage from './pages/ChaptersPage'
 import LessonPage from './pages/LessonPage'
 import QuizPage from './pages/QuizPage'
 import NotFoundPage from './pages/NotFoundPage'
+import FiguresPage from './pages/FiguresPage'
 
 export const routes: RouteObject[] = [
   {
@@ -14,6 +15,7 @@ export const routes: RouteObject[] = [
       { path: '/chapters', element: <ChaptersPage /> },
       { path: '/lesson/:id', element: <LessonPage /> },
       { path: '/quiz/:kind/:id?', element: <QuizPage /> },
+      { path: '/figures/:name?', element: <FiguresPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
