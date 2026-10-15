@@ -11,7 +11,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      // アイコンは globPatterns の svg で入るので、二重に登録しない
+      includeManifestIcons: false,
       manifest: {
         name: 'KJ18-ITLab IT国家試験 学習ラボ',
         short_name: 'ITLab',
@@ -26,13 +27,25 @@ export default defineConfig({
       },
       workbox: {
         // 問題データ・図解（SVG はコンポーネント内）を含め、すべてプリキャッシュして機内モードでも動かす
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,wasm}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,json,wasm}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],
+  build: {
+    // データのファイル（最大 1.5MB 前後）は意図して大きいので、警告の目安をそれに合わせる
+    chunkSizeWarningLimit: 1600,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // 問題・レッスンの JSON は本体から切り離し、1.5MB 前後のファイル数個にまとめる（プリキャッシュの上限 4MB に収める）
+          groups: [{ name: 'data', test: /src[\\/]data[\\/](lessons|questions|tests)[\\/]/, maxSize: 1_500_000 }],
+        },
+      },
+    },
+  },
   test: {
     include: ['tests/**/*.test.ts'],
   },

@@ -6,7 +6,7 @@ import type { FigureProps } from './kit'
  * 図の実体を src/figures/<名前>.tsx から自動で読み込む（図ごとに別チャンク。PWA で全部プリキャッシュされる）。
  * ファイルが無い図は null（FigureView が「準備中」を出す）
  */
-const modules = import.meta.glob<{ default: ComponentType<FigureProps> }>('./[A-Z]*.tsx')
+const modules = import.meta.glob<{ default: ComponentType<FigureProps> }>(['./[A-Z]*.tsx', '!./Placeholder.tsx'])
 
 export interface FigureEntry {
   component: LazyExoticComponent<ComponentType<FigureProps>>
