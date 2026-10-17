@@ -171,13 +171,13 @@ export default function SqlPlayground() {
   const example = ALL_EXAMPLES.find((e) => e.id === exampleId && e.sql === sql)
   const activeId = example?.id ?? null
 
-  const btn = 'inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50'
+  const btn = 'inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 lg:px-4 lg:py-2 lg:text-base'
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-w-0 space-y-5 text-[15px]">
+      <div className="min-w-0 space-y-5 text-[15px] lg:space-y-6 lg:text-base">
         {status === 'failed' && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 lg:text-base dark:bg-red-950 dark:text-red-200">
             SQLite を読み込めませんでした。ページを再読み込みしてください。（{loadError}）
           </p>
         )}
@@ -186,7 +186,7 @@ export default function SqlPlayground() {
         <section className="space-y-2" aria-labelledby={`${uid}-tables`}>
           <h3 id={`${uid}-tables`} className="font-bold">
             使える表{' '}
-            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">押すと中身（SELECT *）を表示</span>
+            <span className="text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">押すと中身（SELECT *）を表示</span>
           </h3>
           {schema.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">{status === 'loading' ? 'SQLite を準備中…' : '表がありません'}</p>
@@ -199,16 +199,16 @@ export default function SqlPlayground() {
                     disabled={!ready}
                     onClick={() => showTable(t.name)}
                     aria-label={`${t.name}の中身を表示`}
-                    className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-teal-600 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-teal-400"
+                    className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-teal-600 disabled:opacity-60 lg:flex lg:items-baseline lg:gap-6 lg:px-4 lg:py-2.5 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-teal-400"
                   >
-                    <span className="flex items-baseline justify-between gap-2">
+                    <span className="flex items-baseline justify-between gap-2 sm:justify-start lg:w-44 lg:shrink-0">
                       <span className="font-bold">
                         {t.name}
                         {t.kind === 'view' && <span className="ml-1 text-xs font-normal">（ビュー）</span>}
                       </span>
-                      <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{t.rowCount} 行</span>
+                      <span className="shrink-0 text-xs text-slate-500 lg:text-sm dark:text-slate-400">{t.rowCount} 行</span>
                     </span>
-                    <span className="mt-0.5 flex flex-wrap gap-x-2.5 gap-y-1.5 text-[13px] text-slate-700 dark:text-slate-300">
+                    <span className="mt-0.5 flex flex-wrap gap-x-2.5 gap-y-1.5 text-[13px] text-slate-700 lg:mt-0 lg:min-w-0 lg:gap-x-4 lg:text-[0.9375rem] dark:text-slate-300">
                       {t.columns.map((c) => (
                         <span
                           key={c.name}
@@ -224,7 +224,7 @@ export default function SqlPlayground() {
               ))}
             </ul>
           )}
-          <p className="text-xs leading-6 text-slate-500 dark:text-slate-400">
+          <p className="text-xs leading-6 text-slate-500 lg:text-sm lg:leading-7 dark:text-slate-400">
             試験の表記と同じく、<span className="underline decoration-2 underline-offset-[3px]">実線の下線</span>は主キー、
             <span className="underline decoration-dashed decoration-2 underline-offset-[3px]">破線の下線</span>
             は外部キー（社員.部署コード→部署、受注.担当者→社員、受注.商品コード→商品）。
@@ -234,7 +234,7 @@ export default function SqlPlayground() {
         {/* 例文 */}
         <section className="space-y-2" aria-labelledby={`${uid}-examples`}>
           <h3 id={`${uid}-examples`} className="font-bold">
-            例文 <span className="text-xs font-normal text-slate-500 dark:text-slate-400">押すと入力されて実行される</span>
+            例文 <span className="text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">押すと入力されて実行される</span>
           </h3>
           <div className="flex flex-wrap gap-1 sm:gap-1.5" role="group" aria-label="例文の種類">
             {EXAMPLE_GROUPS.map((g) => (
@@ -243,7 +243,7 @@ export default function SqlPlayground() {
                 type="button"
                 aria-pressed={g.id === group.id}
                 onClick={() => setGroupId(g.id)}
-                className={`rounded-full border-2 px-2.5 py-1 text-sm font-bold sm:px-3 ${
+                className={`rounded-full border-2 px-2.5 py-1 text-sm font-bold sm:px-3 lg:px-4 lg:text-base ${
                   g.id === group.id
                     ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-900'
                     : 'border-slate-300 bg-white text-slate-700 hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400'
@@ -261,7 +261,7 @@ export default function SqlPlayground() {
                 disabled={!ready}
                 aria-pressed={e.id === activeId}
                 onClick={() => chooseExample(e.id)}
-                className={`rounded-lg border px-2.5 py-1 text-left text-sm disabled:opacity-60 ${
+                className={`rounded-lg border px-2.5 py-1 text-left text-sm disabled:opacity-60 lg:px-3 lg:py-1.5 lg:text-base ${
                   e.id === activeId
                     ? 'border-teal-700 bg-teal-50 font-bold text-teal-900 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-100'
                     : 'border-slate-300 bg-white hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-teal-400'
@@ -277,7 +277,7 @@ export default function SqlPlayground() {
         {/* SQL の入力 */}
         <section className="space-y-2">
           <label htmlFor={`${uid}-input`} className="block font-bold">
-            SQL <span className="text-xs font-normal text-slate-500 dark:text-slate-400">「;」で区切れば複数の文を続けて実行できる</span>
+            SQL <span className="text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">「;」で区切れば複数の文を続けて実行できる</span>
           </label>
           <textarea
             id={`${uid}-input`}
@@ -290,7 +290,7 @@ export default function SqlPlayground() {
             autoCapitalize="off"
             autoCorrect="off"
             autoComplete="off"
-            className="block w-full resize-y rounded-lg border-2 border-slate-300 bg-white px-3 py-2 font-mono text-base leading-relaxed focus:border-teal-600 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:focus:border-teal-400"
+            className="block w-full resize-y rounded-lg border-2 border-slate-300 bg-white px-3 py-2 font-mono text-base leading-relaxed lg:px-4 lg:py-3 lg:text-lg focus:border-teal-600 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:focus:border-teal-400"
           />
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -322,10 +322,10 @@ export default function SqlPlayground() {
               <RotateCcw size={16} aria-hidden />
               表を最初の状態に戻す
             </button>
-            <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400">Ctrl＋Enter でも実行</span>
+            <span className="hidden text-xs text-slate-500 sm:inline lg:text-sm dark:text-slate-400">Ctrl＋Enter でも実行</span>
           </div>
           {example && (
-            <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-950 dark:bg-sky-950 dark:text-sky-100">
+            <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-950 lg:px-4 lg:text-base dark:bg-sky-950 dark:text-sky-100">
               <span className="font-bold">ポイント：</span>
               {example.note}
             </p>
@@ -341,24 +341,24 @@ export default function SqlPlayground() {
             {shown ? (shown.notice ?? summarizeOutcome(shown)) : ''}
           </p>
           {!shown ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">{status === 'loading' ? 'SQLite を準備中…' : '「実行」を押すと、ここに結果が出ます。'}</p>
+            <p className="text-sm text-slate-500 lg:text-base dark:text-slate-400">{status === 'loading' ? 'SQLite を準備中…' : '「実行」を押すと、ここに結果が出ます。'}</p>
           ) : (
             <motion.div key={shown.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-3">
-              {shown.notice && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">{shown.notice}</p>}
+              {shown.notice && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm lg:text-base dark:bg-slate-800">{shown.notice}</p>}
               {shown.normalized && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">全角の記号・空白を半角に直して実行しました。</p>
+                <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">全角の記号・空白を半角に直して実行しました。</p>
               )}
               {shown.results.map((r, i) => (
                 <ResultView key={i} result={r} index={i} many={shown.results.length + (shown.error ? 1 : 0) > 1} />
               ))}
               {shown.error && (
-                <div role="alert" className="rounded-lg border-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-400 dark:bg-red-950 dark:text-red-100">
+                <div role="alert" className="rounded-lg border-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900 lg:px-4 lg:text-base dark:border-red-400 dark:bg-red-950 dark:text-red-100">
                   <p className="font-bold">
                     ✕ エラー{shown.results.length > 0 || shown.error.statement > 1 ? `（${shown.error.statement}つ目の文）` : ''}
                   </p>
                   {shown.error.message && <p className="mt-1">{shown.error.message}</p>}
-                  <p className="mt-1 break-all font-mono text-xs text-red-800 dark:text-red-200">SQLite：{shown.error.detail}</p>
-                  {shown.results.length > 0 && <p className="mt-1 text-xs">エラーより前の文は実行済みです。</p>}
+                  <p className="mt-1 break-all font-mono text-xs text-red-800 lg:text-sm dark:text-red-200">SQLite：{shown.error.detail}</p>
+                  {shown.results.length > 0 && <p className="mt-1 text-xs lg:text-sm">エラーより前の文は実行済みです。</p>}
                 </div>
               )}
             </motion.div>
@@ -366,19 +366,19 @@ export default function SqlPlayground() {
         </section>
 
         {/* 処理の順番 */}
-        <section className="space-y-1.5 rounded-xl bg-slate-100 px-3 py-2.5 dark:bg-slate-800">
-          <p className="text-sm font-bold">SELECT 文が処理される順番</p>
-          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+        <section className="space-y-1.5 rounded-xl bg-slate-100 px-3 py-2.5 lg:space-y-2 lg:px-4 lg:py-3 dark:bg-slate-800">
+          <p className="text-sm font-bold lg:text-base">SELECT 文が処理される順番</p>
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm lg:gap-x-1.5">
             {EVAL_ORDER.map((s, i) => (
               <li key={s} className="flex items-center gap-1">
-                <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[13px] dark:border-slate-600 dark:bg-slate-900">
+                <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[13px] lg:px-2 lg:text-[0.9375rem] dark:border-slate-600 dark:bg-slate-900">
                   {i + 1}. {s}
                 </span>
                 {i < EVAL_ORDER.length - 1 && <span aria-hidden className="text-slate-500 dark:text-slate-400">→</span>}
               </li>
             ))}
           </ol>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-600 lg:text-sm dark:text-slate-300">
             WHERE は SELECT より先に処理されるので、WHERE の中では AS で付けた名前や集計関数を使えない（標準の SQL・試験での決まり。この練習場の SQLite は AS の名前だけは WHERE でも受け付けてしまう）。表への変更はこのページを開いている間だけ有効で、再読み込みすると元に戻る。
           </p>
         </section>
@@ -403,7 +403,7 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
     return () => ro.disconnect()
   }, [result])
   const head = many && (
-    <p className="truncate font-mono text-xs text-slate-500 dark:text-slate-400" title={result.sql}>
+    <p className="truncate font-mono text-xs text-slate-500 lg:text-sm dark:text-slate-400" title={result.sql}>
       {index + 1}つ目の文：{result.sql.replace(/\s+/g, ' ')}
     </p>
   )
@@ -411,7 +411,7 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
     return (
       <div className="space-y-1">
         {head}
-        <p className="rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-100">
+        <p className="rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 lg:text-base dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-100">
           ✓ {result.message}
         </p>
       </div>
@@ -425,19 +425,23 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
   return (
     <div className="space-y-1">
       {head}
-      <p className="text-sm">
+      <p className="text-sm lg:text-base">
         <span className="font-bold">{result.truncated ? `${MAX_ROWS} 行以上` : `${result.rows.length} 行`}</span>
         {result.truncated && <span className="text-xs text-slate-500 dark:text-slate-400">（先頭の {MAX_ROWS} 行だけ表示）</span>}
       </p>
-      <div ref={boxRef} className="max-h-[28rem] max-w-full overflow-auto rounded-lg border border-slate-300 dark:border-slate-600">
-        <table className="min-w-full border-collapse text-sm tabular-nums">
+      {/* スマホでは枠いっぱい。sm 以上は表の幅を中身に合わせる（列が画面いっぱいに広がって、同じ行の値が遠く離れないように） */}
+      <div
+        ref={boxRef}
+        className="max-h-[28rem] max-w-full overflow-auto rounded-lg border border-slate-300 sm:w-fit sm:min-w-[20rem] lg:max-h-[min(36rem,calc(100dvh-12rem))] dark:border-slate-600"
+      >
+        <table className="min-w-full border-collapse text-sm tabular-nums lg:text-base">
           <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800">
             <tr>
               {result.columns.map((c, i) => (
                 <th
                   key={i}
                   scope="col"
-                  className={`whitespace-nowrap border-b border-slate-300 px-2.5 py-1.5 font-bold dark:border-slate-600 ${numeric[i] ? 'text-right' : 'text-left'}`}
+                  className={`whitespace-nowrap border-b border-slate-300 px-2.5 py-1.5 font-bold sm:px-4 lg:px-5 lg:py-2 dark:border-slate-600 ${numeric[i] ? 'text-right' : 'text-left'}`}
                 >
                   {c}
                 </th>
@@ -450,7 +454,7 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
                 {row.map((v, ci) => (
                   <td
                     key={ci}
-                    className={`whitespace-nowrap border-t border-slate-200 px-2.5 py-1 dark:border-slate-700 ${numeric[ci] ? 'text-right' : ''} ${
+                    className={`whitespace-nowrap border-t border-slate-200 px-2.5 py-1 sm:px-4 lg:px-5 lg:py-1.5 dark:border-slate-700 ${numeric[ci] ? 'text-right' : ''} ${
                       v === null ? 'italic text-slate-500 dark:text-slate-400' : ''
                     }`}
                   >
@@ -461,7 +465,7 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
             ))}
             {result.rows.length === 0 && (
               <tr>
-                <td colSpan={result.columns.length} className="px-2.5 py-2 text-slate-500 dark:text-slate-400">
+                <td colSpan={result.columns.length} className="px-2.5 py-2 text-slate-500 sm:px-4 lg:px-5 dark:text-slate-400">
                   条件に合う行はありません（0 行）
                 </td>
               </tr>

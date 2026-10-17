@@ -2,9 +2,17 @@ import { useState, type ReactNode } from 'react'
 import { C } from './kit'
 import { ALL_INPUTS, GATES, GATE_KINDS, deMorganRows, gate, not, type Bit, type DeMorganLaw, type GateKind } from '../lib/logic'
 
+/** 真理値表：スマホでは横幅いっぱい、広い画面では列が離れすぎないよう幅を抑え、文字を大きくする */
+const TABLE = 'w-full border-collapse text-center font-mono text-[13px] sm:text-[15px] lg:max-w-4xl lg:text-lg'
+/** 表のマス（広い画面では上下にも余白をとる）。A・B などの1文字の列は、スマホでも左右に少し余白をとる */
+const CELL = 'px-0.5 py-1 sm:px-1 lg:py-1.5'
+const CELL_AB = 'px-1 py-1 lg:py-1.5'
+
 /**
  * 論理回路ツール：入力 A・B を 0／1 で切り替え、AND・OR・NOT・XOR・NAND・NOR の出力を
  * ゲートの記号と真理値表で示す。ド・モルガンの法則が 4 通りすべてで成り立つことを表で確かめる。
+ * 6つのゲートは横長のバーを縦に積む（カードを横に並べない）。広い画面ではバーの中に各ゲートの決まりも書き、記号を大きくする。
+ * 真理値表は列が離れすぎないよう、広い画面では幅を抑える。
  */
 export default function LogicCircuit() {
   const [a, setA] = useState<Bit>(1)
@@ -21,47 +29,47 @@ export default function LogicCircuit() {
   const selOut = gate(sel, a, b)
 
   return (
-    <div className="space-y-6 text-[15px]">
+    <div className="space-y-6 text-[15px] sm:text-base lg:space-y-8">
       {/* 入力 */}
       <section className="space-y-2" aria-label="入力">
         <div className="flex flex-wrap items-center gap-3">
           <InputSwitch name="A" value={a} onToggle={() => setA(not(a))} />
           <InputSwitch name="B" value={b} onToggle={() => setB(not(b))} />
-          <p className="min-w-0 flex-1 basis-40 text-xs text-slate-500 dark:text-slate-400">押すと 0 と 1 が切り替わる（下の表の行を押しても切り替えられる）</p>
+          <p className="min-w-0 flex-1 basis-40 text-xs text-slate-500 sm:text-sm dark:text-slate-400">押すと 0 と 1 が切り替わる（下の表の行を押しても切り替えられる）</p>
         </div>
       </section>
 
       {/* ゲート */}
       <section className="space-y-2" aria-label="論理ゲートの出力">
-        <h3 className="text-sm font-bold">6つの論理ゲートの出力</h3>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <h3 className="text-sm font-bold lg:text-base">6つの論理ゲートの出力</h3>
+        <div className="space-y-2">
           {GATE_KINDS.map((k) => (
-            <GateCard key={k} kind={k} a={a} b={b} selected={k === sel} onSelect={() => setSel(k)} />
+            <GateBar key={k} kind={k} a={a} b={b} selected={k === sel} onSelect={() => setSel(k)} />
           ))}
         </div>
-        <p className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm dark:border-teal-800 dark:bg-teal-950/60">
+        <p className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm lg:px-4 lg:text-base dark:border-teal-800 dark:bg-teal-950/60">
           <span className="font-bold">
             {sel}（{info.ja}）
           </span>
-          ：{info.rule}。いまは {info.inputs === 1 ? `A=${a}` : `A=${a}、B=${b}`} なので、出力は <span className="font-mono text-base font-bold">{selOut}</span>
+          ：{info.rule}。いまは {info.inputs === 1 ? `A=${a}` : `A=${a}、B=${b}`} なので、出力は <span className="font-mono text-base font-bold lg:text-lg">{selOut}</span>
           {sel === 'NAND' && '。NAND だけを組み合わせれば、どんな論理回路も作れる'}
         </p>
       </section>
 
       {/* 真理値表 */}
       <section className="space-y-2" aria-label="真理値表">
-        <h3 className="text-sm font-bold">真理値表（入力の 4 通りすべて）</h3>
+        <h3 className="text-sm font-bold lg:text-base">真理値表（入力の 4 通りすべて）</h3>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-center font-mono text-[13px] sm:text-[15px]">
+          <table className={TABLE}>
             <thead>
               <tr className="border-b-2 border-slate-300 dark:border-slate-600">
-                <th className="px-0.5 py-1 font-sans text-[11px] font-normal text-slate-500 dark:text-slate-400">いま</th>
-                <th className="px-1 py-1">A</th>
-                <th className="border-r-2 border-slate-300 px-1 py-1 dark:border-slate-600">B</th>
+                <th className={`${CELL} font-sans text-[11px] font-normal text-slate-500 sm:text-xs dark:text-slate-400`}>いま</th>
+                <th className={CELL_AB}>A</th>
+                <th className={`${CELL_AB} border-r-2 border-slate-300 dark:border-slate-600`}>B</th>
                 {GATE_KINDS.map((k) => (
-                  <th key={k} className={`px-0.5 py-1 ${k === sel ? 'bg-teal-100 dark:bg-teal-900/70' : ''}`}>
-                    <span className="block font-sans text-[11px] leading-tight font-bold sm:text-xs">{k}</span>
-                    <span className="mt-1 block text-[12px] leading-tight font-normal sm:text-sm">
+                  <th key={k} className={`${CELL} ${k === sel ? 'bg-teal-100 dark:bg-teal-900/70' : ''}`}>
+                    <span className="block font-sans text-[11px] leading-tight font-bold sm:text-xs lg:text-sm">{k}</span>
+                    <span className="mt-1 block text-[12px] leading-tight font-normal sm:text-sm lg:text-base">
                       <Formula kind={k} />
                     </span>
                   </th>
@@ -77,17 +85,17 @@ export default function LogicCircuit() {
                     onClick={() => setInputs(x, y)}
                     className={`cursor-pointer border-b border-slate-200 dark:border-slate-700 ${now ? 'bg-amber-100 font-bold dark:bg-amber-900/40' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                   >
-                    <td className="px-0.5 py-1">
+                    <td className={CELL}>
                       <RowButton x={x} y={y} now={now} onPick={() => setInputs(x, y)} />
                     </td>
-                    <td className="px-1 py-1">{x}</td>
-                    <td className="border-r-2 border-slate-300 px-1 py-1 dark:border-slate-600">{y}</td>
+                    <td className={CELL_AB}>{x}</td>
+                    <td className={`${CELL_AB} border-r-2 border-slate-300 dark:border-slate-600`}>{y}</td>
                     {GATE_KINDS.map((k) => {
                       const v = gate(k, x, y)
                       return (
                         <td
                           key={k}
-                          className={`px-0.5 py-1 ${k === sel ? (now ? 'outline-2 -outline-offset-2 outline-teal-600 dark:outline-teal-400' : 'bg-teal-100/80 dark:bg-teal-900/50') : ''} ${v === 1 ? 'text-teal-800 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'}`}
+                          className={`${CELL} ${k === sel ? (now ? 'outline-2 -outline-offset-2 outline-teal-600 dark:outline-teal-400' : 'bg-teal-100/80 dark:bg-teal-900/50') : ''} ${v === 1 ? 'text-teal-800 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'}`}
                         >
                           {v}
                         </td>
@@ -99,10 +107,10 @@ export default function LogicCircuit() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
           ● の行がいまの入力。色の付いた列が選んだゲート（{sel}）。NOT は A だけを反転する。
         </p>
-        <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs leading-relaxed dark:bg-slate-800">
+        <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs leading-relaxed sm:text-sm lg:px-4 dark:bg-slate-800">
           <span className="font-bold">記号の読み方：</span>A・B ＝ A and B（論理積）、A＋B ＝ A or B（論理和）、
           <Over>A</Over> ＝ not A（否定）、A⊕B ＝ A xor B（排他的論理和）。上の線は、線の下全体を否定する（
           <Over>A・B</Over> ＝ not (A and B)）。
@@ -111,7 +119,7 @@ export default function LogicCircuit() {
 
       {/* ド・モルガンの法則 */}
       <section className="space-y-3" aria-label="ド・モルガンの法則">
-        <h3 className="text-sm font-bold">ド・モルガンの法則を表で確かめる</h3>
+        <h3 className="text-sm font-bold lg:text-base">ド・モルガンの法則を表で確かめる</h3>
         <div className="flex flex-wrap gap-2" role="group" aria-label="確かめる法則">
           {([1, 2] as const).map((n) => (
             <button
@@ -119,7 +127,7 @@ export default function LogicCircuit() {
               type="button"
               aria-pressed={law === n}
               onClick={() => setLaw(n)}
-              className={`rounded-lg border-2 px-3 py-1.5 text-sm font-bold ${
+              className={`rounded-lg border-2 px-3 py-1.5 text-sm font-bold lg:px-4 lg:text-base ${
                 law === n ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-900' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
               }`}
             >
@@ -128,7 +136,7 @@ export default function LogicCircuit() {
           ))}
         </div>
         <DeMorgan law={law} wrong={wrong} a={a} b={b} onPick={setInputs} />
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex items-start gap-2 text-sm lg:text-base">
           <input type="checkbox" checked={wrong} onChange={(e) => setWrong(e.target.checked)} className="mt-1 size-4 shrink-0 accent-red-600" />
           <span>
             よくある間違いを試す：{law === 1 ? 'and を or に' : 'or を and に'}入れ替えずに、右辺を{' '}
@@ -149,13 +157,13 @@ function InputSwitch({ name, value, onToggle }: { name: string; value: Bit; onTo
       onClick={onToggle}
       aria-pressed={on}
       aria-label={`入力${name}（いまは ${value}）を切り替える`}
-      className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 ${
+      className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 lg:gap-3 lg:px-4 lg:py-2.5 ${
         on ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-900' : 'border-slate-300 bg-white text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
       }`}
     >
-      <span className="text-sm font-bold">入力 {name}</span>
-      <span className={`w-9 rounded-md py-0.5 text-center font-mono text-2xl leading-none font-bold ${on ? 'bg-white/20 dark:bg-slate-900/20' : 'bg-slate-100 dark:bg-slate-700'}`}>{value}</span>
-      <span className="text-xs">{on ? 'オン' : 'オフ'}</span>
+      <span className="text-sm font-bold lg:text-base">入力 {name}</span>
+      <span className={`w-9 rounded-md py-0.5 text-center font-mono text-2xl leading-none font-bold lg:w-11 lg:text-3xl ${on ? 'bg-white/20 dark:bg-slate-900/20' : 'bg-slate-100 dark:bg-slate-700'}`}>{value}</span>
+      <span className="text-xs lg:text-sm">{on ? 'オン' : 'オフ'}</span>
     </button>
   )
 }
@@ -171,7 +179,7 @@ function RowButton({ x, y, now, onPick }: { x: Bit; y: Bit; now: boolean; onPick
       }}
       aria-pressed={now}
       aria-label={`入力を A=${x}、B=${y} にする`}
-      className="w-5 font-sans text-sm leading-none"
+      className="w-5 font-sans text-sm leading-none lg:w-6 lg:text-base"
     >
       {now ? '●' : '○'}
     </button>
@@ -195,8 +203,11 @@ function Formula({ kind }: { kind: GateKind }) {
   return kind === 'NOT' || kind === 'NAND' || kind === 'NOR' ? <Over>{f}</Over> : <>{f}</>
 }
 
-/** ゲート 1 つ分のカード（押すと真理値表のその列を強調する） */
-function GateCard({ kind, a, b, selected, onSelect }: { kind: GateKind; a: Bit; b: Bit; selected: boolean; onSelect: () => void }) {
+/**
+ * ゲート 1 つ分の横長のバー（押すと真理値表のその列を強調する）。
+ * 左に名前と式、まん中に記号（入力 → ゲート → 出力）、広い画面では右にそのゲートの決まりを書く
+ */
+function GateBar({ kind, a, b, selected, onSelect }: { kind: GateKind; a: Bit; b: Bit; selected: boolean; onSelect: () => void }) {
   const g = GATES[kind]
   const out = gate(kind, a, b)
   return (
@@ -205,26 +216,22 @@ function GateCard({ kind, a, b, selected, onSelect }: { kind: GateKind; a: Bit; 
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={`${kind}（${g.ja}）。出力 ${out}。押すと真理値表のこの列を強調`}
-      className={`min-w-0 rounded-xl border-2 p-2 text-left transition-colors ${
+      className={`flex w-full min-w-0 items-center gap-3 rounded-xl border-2 px-3 py-1 text-left transition-colors sm:gap-5 lg:gap-8 lg:px-5 ${
         selected ? 'border-teal-600 bg-teal-50 dark:border-teal-400 dark:bg-teal-950/60' : 'border-slate-200 bg-white hover:border-teal-400 dark:border-slate-700 dark:bg-slate-900'
       }`}
     >
-      <span className="flex items-baseline justify-between gap-1">
-        <span className="font-bold">
+      <span className="w-28 shrink-0 leading-tight sm:w-32 lg:w-40">
+        <span className="block font-bold lg:text-lg">
           {selected && '✓ '}
           {kind}
         </span>
-        <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">{g.ja}</span>
-      </span>
-      <GateIcon kind={kind} a={a} b={b} out={out} />
-      <span className="flex items-center justify-between gap-1">
-        <span className="font-mono text-sm">
+        <span className="block text-xs text-slate-500 lg:text-sm dark:text-slate-400">{g.ja}</span>
+        <span className="mt-1 block font-mono text-sm lg:text-base">
           <Formula kind={kind} />
         </span>
-        <span className="text-sm">
-          出力 <span className="font-mono text-lg leading-none font-bold">{out}</span>
-        </span>
       </span>
+      <GateIcon kind={kind} a={a} b={b} out={out} />
+      <span className="hidden min-w-0 flex-1 text-sm text-slate-600 sm:block lg:text-base dark:text-slate-300">{g.rule}</span>
     </button>
   )
 }
@@ -255,7 +262,12 @@ function GateIcon({ kind, a, b, out }: { kind: GateKind; a: Bit; b: Bit; out: Bi
   const outStart = bubble ? tip + 8 : tip
   const body = { fill: C.panel, stroke: C.fg, strokeWidth: 2, strokeLinejoin: 'round' as const }
   return (
-    <svg viewBox="0 0 150 60" role="img" aria-label={`${kind} の記号。${single ? `入力 A=${a}` : `入力 A=${a}、B=${b}`}、出力 ${out}`} className="mx-auto my-1 block h-auto w-full max-w-[210px]">
+    <svg
+      viewBox="0 0 150 62"
+      role="img"
+      aria-label={`${kind} の記号。${single ? `入力 A=${a}` : `入力 A=${a}、B=${b}`}、出力 ${out}`}
+      className="block h-14 w-auto shrink-0 sm:h-16 lg:h-[4.75rem]"
+    >
       {/* 入力 */}
       {single ? (
         <>
@@ -288,6 +300,9 @@ function GateIcon({ kind, a, b, out }: { kind: GateKind; a: Bit; b: Bit; out: Bi
       <text x={134} y={35} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.fg}>
         {out}
       </text>
+      <text x={134} y={59} textAnchor="middle" fontSize={11} fill={C.muted}>
+        出力
+      </text>
     </svg>
   )
 }
@@ -314,12 +329,12 @@ function DeMorgan({ law, wrong, a, b, onPick }: { law: DeMorganLaw; wrong: boole
 
   return (
     <div className="space-y-2">
-      <div className={`rounded-lg border-2 px-3 py-2 ${wrong ? 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/50' : 'border-teal-200 bg-teal-50 dark:border-teal-800 dark:bg-teal-950/60'}`}>
-        <p className="font-mono text-sm font-bold sm:text-base">
+      <div className={`rounded-lg border-2 px-3 py-2 lg:px-4 lg:py-3 ${wrong ? 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/50' : 'border-teal-200 bg-teal-50 dark:border-teal-800 dark:bg-teal-950/60'}`}>
+        <p className="font-mono text-sm font-bold sm:text-base lg:text-lg">
           <span className="whitespace-nowrap">not (A {inOp} B)</span> {wrong ? 'と' : '＝'} <span className="whitespace-nowrap">(not A) {outOp} (not B)</span>
           {wrong && ' を比べる'}
         </p>
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-sm lg:text-base">
           記号で書くと{' '}
           <span className="font-mono whitespace-nowrap">
             <Over>{inSym}</Over> {wrong ? 'と' : '＝'} {right}
@@ -327,12 +342,12 @@ function DeMorgan({ law, wrong, a, b, onPick }: { law: DeMorganLaw; wrong: boole
         </p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-center font-mono text-[13px] sm:text-[15px]">
+        <table className={TABLE}>
           <thead>
             <tr className="border-b-2 border-slate-300 dark:border-slate-600">
-              <th className="px-0.5 py-1 font-sans text-[11px] font-normal text-slate-500 dark:text-slate-400">いま</th>
-              <th className="px-1 py-1">A</th>
-              <th className="border-r-2 border-slate-300 px-1 py-1 dark:border-slate-600">B</th>
+              <th className={`${CELL} font-sans text-[11px] font-normal text-slate-500 sm:text-xs dark:text-slate-400`}>いま</th>
+              <th className={CELL_AB}>A</th>
+              <th className={`${CELL_AB} border-r-2 border-slate-300 dark:border-slate-600`}>B</th>
               <Th note="かっこの中">{inSym}</Th>
               <Th note="左辺" strong>
                 <Over>{inSym}</Over>
@@ -346,7 +361,7 @@ function DeMorgan({ law, wrong, a, b, onPick }: { law: DeMorganLaw; wrong: boole
               <Th note="右辺" strong>
                 {right}
               </Th>
-              <th className="px-0.5 py-1 font-sans text-[11px] sm:text-xs">比べる</th>
+              <th className={`${CELL} font-sans text-[11px] sm:text-xs lg:text-sm`}>比べる</th>
             </tr>
           </thead>
           <tbody>
@@ -358,17 +373,17 @@ function DeMorgan({ law, wrong, a, b, onPick }: { law: DeMorganLaw; wrong: boole
                   onClick={() => onPick(r.a, r.b)}
                   className={`cursor-pointer border-b border-slate-200 dark:border-slate-700 ${now ? 'bg-amber-100 font-bold dark:bg-amber-900/40' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                 >
-                  <td className="px-0.5 py-1">
+                  <td className={CELL}>
                     <RowButton x={r.a} y={r.b} now={now} onPick={() => onPick(r.a, r.b)} />
                   </td>
-                  <td className="px-1 py-1">{r.a}</td>
-                  <td className="border-r-2 border-slate-300 px-1 py-1 dark:border-slate-600">{r.b}</td>
-                  <td className="px-0.5 py-1 text-slate-500 dark:text-slate-400">{r.inner}</td>
-                  <td className={`px-0.5 py-1 ${now ? '' : 'bg-sky-50 dark:bg-sky-950/60'}`}>{r.left}</td>
-                  <td className="px-1 py-1 text-slate-500 dark:text-slate-400">{r.notA}</td>
-                  <td className="px-1 py-1 text-slate-500 dark:text-slate-400">{r.notB}</td>
-                  <td className={`px-0.5 py-1 ${now ? '' : 'bg-sky-50 dark:bg-sky-950/60'}`}>{r.right}</td>
-                  <td className={`px-0.5 py-1 font-sans text-[12px] font-bold whitespace-nowrap sm:text-sm ${r.equal ? 'text-teal-700 dark:text-teal-300' : 'text-red-600 dark:text-red-400'}`}>
+                  <td className={CELL_AB}>{r.a}</td>
+                  <td className={`${CELL_AB} border-r-2 border-slate-300 dark:border-slate-600`}>{r.b}</td>
+                  <td className={`${CELL} text-slate-500 dark:text-slate-400`}>{r.inner}</td>
+                  <td className={`${CELL} ${now ? '' : 'bg-sky-50 dark:bg-sky-950/60'}`}>{r.left}</td>
+                  <td className={`${CELL_AB} text-slate-500 dark:text-slate-400`}>{r.notA}</td>
+                  <td className={`${CELL_AB} text-slate-500 dark:text-slate-400`}>{r.notB}</td>
+                  <td className={`${CELL} ${now ? '' : 'bg-sky-50 dark:bg-sky-950/60'}`}>{r.right}</td>
+                  <td className={`${CELL} font-sans text-[12px] font-bold whitespace-nowrap sm:text-sm lg:text-base ${r.equal ? 'text-teal-700 dark:text-teal-300' : 'text-red-600 dark:text-red-400'}`}>
                     {r.equal ? '✓ 一致' : '✕ 不一致'}
                   </td>
                 </tr>
@@ -377,18 +392,18 @@ function DeMorgan({ law, wrong, a, b, onPick }: { law: DeMorganLaw; wrong: boole
           </tbody>
         </table>
       </div>
-      <p className="text-sm">
+      <p className="text-sm lg:text-base">
         <span className="font-bold">いまの入力 A={a}、B={b}：</span>
         左辺 not ({a} {inOp} {b}) ＝ not {cur.inner} ＝ <span className="font-mono font-bold">{cur.left}</span>、右辺 (not {a}) {outOp} (not {b}) ＝ {cur.notA} {outOp} {cur.notB} ＝{' '}
         <span className="font-mono font-bold">{cur.right}</span> <span className="whitespace-nowrap">→ {cur.equal ? '✓ 一致' : '✕ 不一致'}</span>
       </p>
       {ng === 0 ? (
-        <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm dark:bg-teal-950/60">
+        <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm lg:px-4 lg:text-base dark:bg-teal-950/60">
           <span className="font-bold">✓ 4 通りすべてで左辺と右辺が一致</span>する。だからこの 2 つの式は同じ意味（ド・モルガンの法則）。not をかっこの中に入れると、
           {law === 1 ? 'and は or に' : 'or は and に'}変わる。記号で言えば「上の線を切り離したら、{law === 1 ? '・を＋に' : '＋を・に'}変える」。
         </p>
       ) : (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm dark:bg-red-950/50">
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm lg:px-4 lg:text-base dark:bg-red-950/50">
           <span className="font-bold">✕ 4 通りのうち {ng} 通り（A と B が異なる行）で不一致</span>
           。1 つでも合わない組合せがあれば、2 つの式は同じ意味ではない。not をかっこの中に入れるときは {law === 1 ? 'and を or に' : 'or を and に'}入れ替える。
         </p>
@@ -400,9 +415,9 @@ function DeMorgan({ law, wrong, a, b, onPick }: { law: DeMorganLaw; wrong: boole
 /** ド・モルガンの表の見出し（式＋役割） */
 function Th({ children, note, strong = false }: { children: ReactNode; note?: string; strong?: boolean }) {
   return (
-    <th className={`px-1 py-1 font-normal ${strong ? 'bg-sky-50 font-bold dark:bg-sky-950/60' : ''}`}>
+    <th className={`${CELL_AB} font-normal ${strong ? 'bg-sky-50 font-bold dark:bg-sky-950/60' : ''}`}>
       <span className="mt-1 block leading-tight whitespace-nowrap">{children}</span>
-      {note && <span className="block font-sans text-[11px] leading-tight text-slate-500 dark:text-slate-400">{note}</span>}
+      {note && <span className="block font-sans text-[11px] leading-tight text-slate-500 sm:text-xs dark:text-slate-400">{note}</span>}
     </th>
   )
 }

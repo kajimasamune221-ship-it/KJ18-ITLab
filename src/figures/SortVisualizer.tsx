@@ -6,8 +6,11 @@ import { ALGORITHMS, DEFAULT_VALUES, PRESETS, makeValues, sortFrames, type Prese
 
 /** 自動再生の1手の長さ（ミリ秒） */
 const AUTO_MS = 900
-/** 値 9 の棒の高さ（px） */
-const BAR_MAX = 150
+/**
+ * 値 9 の棒の高さ。スマホでは 150px、広い画面（lg 以上）では画面の高さに合わせて最大 280px まで伸ばす
+ * （棒が横に広がるぶん、低いままだと平たく見えて高さの差が読みにくい。操作ボタンと一緒に画面に収まる高さにする）
+ */
+const BAR_AREA = '[--bar-max:150px] lg:[--bar-max:clamp(150px,30dvh,280px)]'
 const MAX_VALUE = 9
 
 type State = 'swap' | 'pivot' | 'min' | 'compare' | 'sorted' | 'small' | 'large' | 'normal'
@@ -122,13 +125,13 @@ export default function SortVisualizer() {
 
   const info = ALGORITHMS.find((a) => a.id === alg)!
   const btn =
-    'flex h-11 items-center justify-center gap-1 rounded-lg border-2 border-slate-300 bg-white px-2 text-sm font-bold text-slate-700 transition-colors hover:border-teal-600 disabled:opacity-35 disabled:hover:border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400 dark:disabled:hover:border-slate-600'
+    'flex h-11 items-center justify-center gap-1 rounded-lg border-2 border-slate-300 bg-white px-2 text-sm font-bold text-slate-700 lg:h-12 lg:text-base transition-colors hover:border-teal-600 disabled:opacity-35 disabled:hover:border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400 dark:disabled:hover:border-slate-600'
   const primary =
-    'flex h-11 items-center justify-center gap-1 rounded-lg border-2 border-teal-700 bg-teal-700 px-2 text-sm font-bold text-white transition-colors hover:bg-teal-800 disabled:opacity-35 dark:border-teal-500 dark:bg-teal-600 dark:hover:bg-teal-500'
+    'flex h-11 items-center justify-center gap-1 rounded-lg border-2 border-teal-700 bg-teal-700 px-2 text-sm font-bold text-white lg:h-12 lg:text-base transition-colors hover:bg-teal-800 disabled:opacity-35 dark:border-teal-500 dark:bg-teal-600 dark:hover:bg-teal-500'
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="space-y-3 text-[15px]">
+      <div className="space-y-3 text-[15px] lg:space-y-4 lg:text-base">
         {/* アルゴリズムの切替 */}
         <fieldset>
           <legend className="mb-1 text-sm font-bold text-slate-600 dark:text-slate-300">アルゴリズム</legend>
@@ -141,7 +144,7 @@ export default function SortVisualizer() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => chooseAlg(a.id)}
-                  className={`flex h-11 items-center justify-center gap-1 rounded-lg border-2 px-1 text-sm font-bold transition-colors ${
+                  className={`flex h-11 items-center justify-center gap-1 rounded-lg border-2 px-1 text-sm font-bold transition-colors lg:h-12 lg:text-base ${
                     on
                       ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-900 dark:text-teal-50'
                       : 'border-slate-300 bg-white text-slate-700 hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400'
@@ -154,23 +157,23 @@ export default function SortVisualizer() {
             })}
           </div>
         </fieldset>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-slate-600 lg:text-base dark:text-slate-300">
           <span className="font-bold">{info.name}：</span>
           {info.summary}
         </p>
 
         {/* 棒グラフ */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4 dark:border-slate-700 dark:bg-slate-950">
+        <div className={`rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4 lg:px-6 dark:border-slate-700 dark:bg-slate-950 ${BAR_AREA}`}>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Counter label="比較" value={f.comparisons} />
             <Counter label="交換" value={f.swaps} />
-            <span className="ml-auto text-xs text-slate-500 tabular-nums dark:text-slate-400">
+            <span className="ml-auto text-xs text-slate-500 tabular-nums lg:text-sm dark:text-slate-400">
               {done ? <span className="font-bold text-teal-800 dark:text-teal-300">完了</span> : `手順 ${pos} / ${last}`}
             </span>
           </div>
 
           <div role="img" aria-label={`いまの並び（左から）：${f.arr.join('、')}`} className="mt-2">
-            <div className="grid grid-cols-8 items-end gap-1 sm:gap-2" style={{ height: BAR_MAX + 26 }}>
+            <div className="grid h-[calc(var(--bar-max)+26px)] grid-cols-8 items-end gap-1 sm:gap-2 lg:h-[calc(var(--bar-max)+34px)] lg:gap-4">
               {f.arr.map((v, i) => {
                 const s = stateOf(f, i)
                 const outside = f.range !== null && alg === 'quick' && (i < f.range.lo || i > f.range.hi) && !f.sorted[i]
@@ -182,25 +185,25 @@ export default function SortVisualizer() {
                     className="flex h-full flex-col items-center justify-end"
                     style={{ opacity: outside ? 0.4 : 1 }}
                   >
-                    <span className="mb-0.5 font-mono text-sm font-bold sm:text-base" style={{ color: C.fg }}>
+                    <span className="mb-0.5 font-mono text-sm font-bold sm:text-base lg:text-xl" style={{ color: C.fg }}>
                       {v}
                     </span>
-                    <span className="block w-full rounded-t-md transition-colors duration-300 motion-reduce:transition-none" style={barStyle(s, v)} />
+                    <span className="block w-full rounded-t-md transition-colors duration-300 motion-reduce:transition-none lg:w-4/5" style={barStyle(s, v)} />
                   </motion.div>
                 )
               })}
             </div>
             {/* 基線と位置の番号 */}
             <div className="border-t-2" style={{ borderColor: C.line }} />
-            <div className="grid grid-cols-8 gap-1 sm:gap-2" aria-hidden>
+            <div className="grid grid-cols-8 gap-1 sm:gap-2 lg:gap-4" aria-hidden>
               {f.arr.map((_, i) => (
-                <span key={i} className="text-center text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                <span key={i} className="text-center text-[11px] text-slate-500 tabular-nums lg:text-sm dark:text-slate-400">
                   {i + 1}
                 </span>
               ))}
             </div>
             {/* 状態の文字 */}
-            <div className="mt-0.5 grid h-6 grid-cols-8 gap-1 sm:gap-2" aria-hidden>
+            <div className="mt-0.5 grid h-6 grid-cols-8 gap-1 sm:gap-2 lg:mt-1 lg:h-8 lg:gap-4" aria-hidden>
               {f.arr.map((_, i) => {
                 const s = stateOf(f, i)
                 return (
@@ -212,7 +215,7 @@ export default function SortVisualizer() {
             </div>
             {/* 範囲の括弧（挿入ソートの整列済み・クイックソートの分ける範囲） */}
             {(alg === 'insertion' || alg === 'quick') && (
-              <div className="relative mt-1 grid h-9 grid-cols-8 gap-1 sm:gap-2" aria-hidden>
+              <div className="relative mt-1 grid h-9 grid-cols-8 gap-1 sm:gap-2 lg:gap-4" aria-hidden>
                 {f.range && (
                   <div
                     className="relative h-2 rounded-b border-x-2 border-b-2"
@@ -222,7 +225,7 @@ export default function SortVisualizer() {
                     }}
                   >
                     <span
-                      className={`absolute top-3 whitespace-nowrap text-xs font-bold ${
+                      className={`absolute top-3 whitespace-nowrap text-xs font-bold lg:text-sm ${
                         f.range.lo === 0 ? 'left-0' : f.range.hi === f.arr.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
                       }`}
                       style={{ color: C.info }}
@@ -240,7 +243,7 @@ export default function SortVisualizer() {
         {/* この手の説明 */}
         <p
           aria-live="polite"
-          className="min-h-[5.5rem] rounded-xl bg-slate-100 px-3 py-2 text-sm leading-relaxed sm:min-h-[3.75rem] sm:text-[15px] dark:bg-slate-800"
+          className="min-h-[5.5rem] rounded-xl bg-slate-100 px-3 py-2 text-sm leading-relaxed sm:min-h-[3.75rem] sm:text-[15px] lg:px-4 lg:py-3 lg:text-base dark:bg-slate-800"
         >
           {f.message}
         </p>
@@ -272,7 +275,7 @@ export default function SortVisualizer() {
         </div>
 
         {/* 最初の並び */}
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm lg:text-base">
           <span className="font-bold text-slate-600 dark:text-slate-300">別の並びで試す：</span>
           {PRESETS.map((p) => (
             <button
@@ -280,7 +283,7 @@ export default function SortVisualizer() {
               type="button"
               onClick={() => choosePreset(p.id)}
               aria-label={`${p.name}の並びを新しく作る`}
-              className="rounded-full border-2 border-slate-300 bg-white px-3 py-1 text-sm font-bold text-slate-700 hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400"
+              className="rounded-full border-2 border-slate-300 bg-white px-3 py-1 text-sm font-bold text-slate-700 lg:px-4 lg:text-base hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-400"
             >
               {p.name}
             </button>
@@ -288,7 +291,7 @@ export default function SortVisualizer() {
         </div>
 
         {/* 凡例と注記 */}
-        <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
+        <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs lg:gap-x-5 lg:text-sm">
           {LEGEND[alg].map((s) => (
             <span key={s} className="flex items-center gap-1">
               <Tag state={s}>{s === 'min' ? '最小候補' : STATE[s].tag}</Tag>
@@ -296,7 +299,7 @@ export default function SortVisualizer() {
             </span>
           ))}
         </div>
-        <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{NOTES[alg]}</p>
+        <p className="text-xs leading-relaxed text-slate-500 lg:text-sm dark:text-slate-400">{NOTES[alg]}</p>
       </div>
     </MotionConfig>
   )
@@ -306,7 +309,7 @@ function barStyle(s: State, v: number): CSSProperties {
   const st = STATE[s]
   const w = s === 'swap' || s === 'pivot' || s === 'min' || s === 'compare' ? 3 : 2
   return {
-    height: Math.round((v / MAX_VALUE) * BAR_MAX),
+    height: `calc(var(--bar-max) * ${v} / ${MAX_VALUE})`,
     background: st.fill,
     borderStyle: 'solid',
     borderColor: st.stroke,
@@ -318,7 +321,7 @@ function Tag({ state, children }: { state: State; children: ReactNode }) {
   const st = STATE[state]
   return (
     <span
-      className="whitespace-nowrap rounded px-1 text-[11px] leading-[18px] font-bold"
+      className="inline-flex items-center whitespace-nowrap rounded px-1 text-[11px] leading-[18px] font-bold lg:px-1.5 lg:text-sm lg:leading-6"
       style={{
         color: C.fg,
         background: st.fill,
@@ -332,8 +335,8 @@ function Tag({ state, children }: { state: State; children: ReactNode }) {
 
 function Counter({ label, value }: { label: string; value: number }) {
   return (
-    <span className="rounded-lg bg-white px-2.5 py-1 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-      {label} <span className="font-mono text-base font-bold tabular-nums">{value}</span> 回
+    <span className="rounded-lg bg-white px-2.5 py-1 shadow-sm ring-1 ring-slate-200 lg:px-3 dark:bg-slate-800 dark:ring-slate-700">
+      {label} <span className="font-mono text-base font-bold tabular-nums lg:text-lg">{value}</span> 回
     </span>
   )
 }

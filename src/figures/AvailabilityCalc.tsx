@@ -65,7 +65,7 @@ export default function AvailabilityCalc() {
   const valueWidth = `${Math.max(6, ...bars.map((o) => (o.value === null ? 1 : num(o.value).length))) + 0.5}ch`
 
   return (
-    <div className="space-y-5 text-[15px]">
+    <div className="space-y-5 text-[15px] lg:space-y-6 lg:text-base">
       {/* ① MTBF・MTTR から */}
       <section className="space-y-3" aria-labelledby="avail-mtbf">
         <h3 id="avail-mtbf" className="font-bold">
@@ -93,7 +93,7 @@ export default function AvailabilityCalc() {
                 <Result key="r" value={single} />,
               ]}
             />
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-sm lg:text-base">
               <span className="w-full text-slate-600 sm:w-auto dark:text-slate-300">
                 この稼働率を ② の装置に入れる{formatRate(single).approx ? `（小数第4位までに丸めて ${num(single)} を入れる）` : ''}：
               </span>
@@ -118,7 +118,8 @@ export default function AvailabilityCalc() {
         <h3 id="avail-connect" className="font-bold">
           ② 装置をつないだときの稼働率
         </h3>
-        <div className="space-y-2">
+        {/* 入力とスライダーの行は、広い画面でも間延びしない幅に抑える */}
+        <div className="max-w-2xl space-y-2">
           {DEVS.map((d) => (
             <RateInput key={d} dev={d} value={rateText[d]} rate={r[d]} onChange={(v) => setRate(d, v)} />
           ))}
@@ -160,14 +161,14 @@ export default function AvailabilityCalc() {
         </Card>
 
         <Card title="直列と並列の組合せ" note="内側のまとまり（①）を1台の装置とみなして、順に計算する">
-          <div role="group" aria-label="組合せのつなぎ方" className="grid gap-2 sm:grid-cols-2">
+          <div role="group" aria-label="組合せのつなぎ方" className="grid gap-2 sm:grid-cols-2 lg:mx-auto lg:max-w-3xl">
             {COMBOS.map((o) => (
               <button
                 key={o.kind}
                 type="button"
                 aria-pressed={kind === o.kind}
                 onClick={() => setKind(o.kind)}
-                className={`rounded-lg border-2 px-3 py-1.5 text-sm font-bold ${
+                className={`rounded-lg border-2 px-3 py-1.5 text-sm font-bold lg:py-2 lg:text-base ${
                   kind === o.kind
                     ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-900'
                     : 'border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -220,12 +221,13 @@ export default function AvailabilityCalc() {
         <h3 id="avail-compare" className="font-bold">
           ③ 1台のときと比べる
         </h3>
-        <div className="space-y-1.5">
+        {/* 名前と数字が離れすぎないよう、広い画面でも棒の行は読みやすい幅に抑える */}
+        <div className="max-w-3xl space-y-1.5 lg:space-y-2">
           {bars.map((o) => (
             <Bar key={o.label} {...o} valueWidth={valueWidth} />
           ))}
         </div>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 lg:text-sm dark:text-slate-300">
           <span>
             <span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-slate-400 align-middle dark:bg-slate-500" />
             装置1台
@@ -238,7 +240,7 @@ export default function AvailabilityCalc() {
         </p>
       </section>
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">
         直列にすると、どの装置1台よりも稼働率が下がり、並列にすると、どの装置1台よりも上がる。並列は「止まる確率どうしを掛けてから1から引く」。直列の式（掛け算）と取り違えないこと。装置どうしの故障は互いに関係しない（独立）として計算している。
       </p>
     </div>
@@ -261,7 +263,7 @@ const oneMinus = (v: number) => `(1\u00a0−\u00a0${val(v)})`
 
 function HoursInput({ label, value, ok, onChange }: { label: string; value: string; ok: boolean; onChange: (v: string) => void }) {
   return (
-    <label className="flex flex-col gap-1 text-sm">
+    <label className="flex flex-col gap-1 text-sm lg:text-base">
       {label}
       <span className="flex items-center gap-1">
         <input value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" className={`w-28 ${inputBase} ${ok ? inputOk : inputNg}`} />
@@ -274,7 +276,7 @@ function HoursInput({ label, value, ok, onChange }: { label: string; value: stri
 function RateInput({ dev, value, rate, onChange }: { dev: Dev; value: string; rate: number | null; onChange: (v: string) => void }) {
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={`avail-rate-${dev}`} className="w-14 shrink-0 text-sm font-bold">
+      <label htmlFor={`avail-rate-${dev}`} className="w-14 shrink-0 text-sm font-bold lg:w-16 lg:text-base">
         装置{dev}
       </label>
       <input
@@ -302,10 +304,10 @@ function RateInput({ dev, value, rate, onChange }: { dev: Dev; value: string; ra
 
 function Card({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+    <div className="space-y-2 rounded-xl border border-slate-200 p-3 lg:space-y-3 lg:p-4 dark:border-slate-700">
       <p>
         <span className="font-bold">{title}</span>
-        <span className="ml-2 text-sm text-slate-600 dark:text-slate-300">{note}</span>
+        <span className="ml-2 text-sm text-slate-600 lg:text-base dark:text-slate-300">{note}</span>
       </p>
       {children}
     </div>
@@ -320,7 +322,7 @@ function Head({ children }: { children: ReactNode }) {
 /** 式を1行ずつ並べる（スマホでも横にはみ出さないよう、1行を短くする） */
 function Steps({ lines }: { lines: (ReactNode | null)[] }) {
   return (
-    <div className="space-y-0.5 rounded-lg bg-slate-100 px-3 py-2 text-sm sm:text-[15px] dark:bg-slate-800">
+    <div className="space-y-0.5 rounded-lg bg-slate-100 px-3 py-2 text-sm sm:text-[15px] lg:space-y-1 lg:px-4 lg:py-3 lg:text-base dark:bg-slate-800">
       {lines
         .filter((l) => l !== null)
         .map((l, i) => {
@@ -339,7 +341,7 @@ function Result({ value }: { value: number | null }) {
   if (value === null) return <span>＝ —</span>
   return (
     <span>
-      <span className="text-lg font-bold text-teal-800 dark:text-teal-300">{eq(value)}</span>
+      <span className="text-lg font-bold text-teal-800 lg:text-xl dark:text-teal-300">{eq(value)}</span>
       <span className="ml-1 font-sans text-slate-600 dark:text-slate-300">（{percent(value)}）</span>
     </span>
   )
@@ -352,8 +354,8 @@ function Cycle({ mtbf, mttr }: { mtbf: number; mttr: number }) {
   const repairPct = mttr === 0 ? 0 : Math.min(97, Math.max(3, (mttr / total) * 100))
   return (
     <div className="space-y-1">
-      <p className="text-xs text-slate-600 dark:text-slate-300">1回の「動く → 故障 → 修理が終わる」の流れ（帯の長さは時間の比）</p>
-      <div className="flex h-7 overflow-hidden rounded-md border border-slate-300 text-xs font-bold dark:border-slate-600" aria-hidden>
+      <p className="text-xs text-slate-600 lg:text-sm dark:text-slate-300">1回の「動く → 故障 → 修理が終わる」の流れ（帯の長さは時間の比）</p>
+      <div className="flex h-7 overflow-hidden rounded-md border border-slate-300 text-xs font-bold lg:h-9 lg:text-sm dark:border-slate-600" aria-hidden>
         <div className="flex items-center justify-center bg-emerald-200 text-emerald-950 dark:bg-emerald-800 dark:text-emerald-50" style={{ width: `${100 - repairPct}%` }}>
           {100 - repairPct >= 25 ? '動いている' : ''}
         </div>
@@ -363,7 +365,7 @@ function Cycle({ mtbf, mttr }: { mtbf: number; mttr: number }) {
           </div>
         )}
       </div>
-      <p className="flex flex-wrap justify-between gap-x-3 text-xs">
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs lg:text-sm">
         <span>
           <span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-emerald-200 align-middle dark:bg-emerald-800" />
           動いている（MTBF）{hours(mtbf)}時間
@@ -380,12 +382,12 @@ function Cycle({ mtbf, mttr }: { mtbf: number; mttr: number }) {
 function Bar({ label, value, kind, valueWidth }: { label: string; value: number | null; kind: 'dev' | 'sys'; valueWidth: string }) {
   const fill = kind === 'dev' ? 'bg-slate-400 dark:bg-slate-500' : 'bg-teal-600 dark:bg-teal-400'
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className={`w-24 shrink-0 text-xs sm:w-28 sm:text-sm ${kind === 'sys' ? 'font-bold' : ''}`}>{label}</span>
-      <span className="relative h-4 min-w-0 flex-1 rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden>
+    <div className="flex items-center gap-2 text-sm lg:gap-3">
+      <span className={`w-24 shrink-0 text-xs sm:w-28 sm:text-sm lg:w-32 lg:text-base ${kind === 'sys' ? 'font-bold' : ''}`}>{label}</span>
+      <span className="relative h-4 min-w-0 flex-1 rounded-sm bg-slate-100 lg:h-5 dark:bg-slate-800" aria-hidden>
         <span className={`absolute inset-y-0 left-0 rounded-sm ${fill}`} style={{ width: `${(value ?? 0) * 100}%` }} />
       </span>
-      <span className="shrink-0 text-right font-mono text-xs sm:text-sm" style={{ width: valueWidth }}>
+      <span className="shrink-0 text-right font-mono text-xs sm:text-sm lg:text-base" style={{ width: valueWidth }}>
         {value === null ? '—' : num(value)}
       </span>
     </div>
@@ -401,10 +403,13 @@ const show = (v: number | null) => {
   return t.length > 8 ? t : `稼働率 ${t}`
 }
 
-/** SVG の図。スマホでも横スクロールせずに読める大きさにするので、kit の「横にスクロール」の案内は隠す */
+/**
+ * SVG の図。スマホでも横スクロールせずに読める大きさにするので、kit の「横にスクロール」の案内は隠す。
+ * 広い画面では一回り大きく描く（lg 以上は 34rem ≒ 580px。箱の文字が 24px 前後になり、式の文字より目立つ）
+ */
 function Diagram({ h, title, children }: { h: number; title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-[420px] [&_p]:hidden">
+    <div className="mx-auto max-w-[420px] sm:max-w-[460px] lg:max-w-[34rem] [&_p]:hidden">
       <Svg w={W} h={h} title={title} minWidth={0}>
         {children}
       </Svg>

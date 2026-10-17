@@ -104,10 +104,10 @@ export default function BreakEvenCalc() {
     }`
 
   return (
-    <div className="space-y-5 text-[15px]">
+    <div className="space-y-5 text-[15px] lg:space-y-6 lg:text-base">
       {/* 入力 */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm lg:gap-2 lg:text-base">
           <span className="text-slate-600 dark:text-slate-300">例：</span>
           {PRESETS.map((p) => (
             <button
@@ -115,14 +115,14 @@ export default function BreakEvenCalc() {
               type="button"
               onClick={() => applyPreset(p)}
               aria-label={`${p.label}（売上高 ${p.sales}・固定費 ${p.fixed}・${p.mode === 'amount' ? `変動費 ${p.variable}` : `変動費率 ${p.rate}%`}）を入れる`}
-              className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 hover:border-teal-600 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-teal-400"
+              className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 hover:border-teal-600 lg:px-3.5 lg:py-1 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-teal-400"
             >
               {p.label}
             </button>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm lg:gap-x-6 lg:text-base">
           <fieldset className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <legend className="sr-only">変動費の入れ方</legend>
             <span aria-hidden className="text-slate-600 dark:text-slate-300">
@@ -155,7 +155,7 @@ export default function BreakEvenCalc() {
           </label>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3 lg:gap-5">
           <NumField id="be-sales" label="売上高" value={salesText} onChange={setSalesText} error={salesErr} suffix={u} />
           <NumField id="be-fixed" label="固定費" value={fixedText} onChange={setFixedText} error={fixedErr} suffix={u} note="売上に関係なくかかる費用（家賃・人件費など）" />
           {mode === 'amount' ? (
@@ -184,14 +184,14 @@ export default function BreakEvenCalc() {
           )}
         </div>
         {!allOk && (
-          <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 lg:text-base dark:bg-amber-950 dark:text-amber-200">
             入力を直すと計算し直します（下は直前の正しい値での結果）。
           </p>
         )}
       </div>
 
       {/* 計算の手順 */}
-      <ol className="space-y-2 rounded-xl bg-slate-100 p-3 text-sm sm:text-[15px] dark:bg-slate-800">
+      <ol className="space-y-2 rounded-xl bg-slate-100 p-3 text-sm sm:text-[15px] lg:space-y-2.5 lg:p-4 lg:text-base dark:bg-slate-800">
         <Step mark="①" title={input.mode === 'amount' ? '変動費率' : '変動費'}>
           {input.mode === 'amount' ? (
             <>
@@ -250,7 +250,7 @@ export default function BreakEvenCalc() {
           <ProfitTag profit={res.profit} unit={u} hasBreakEven={res.breakEven !== null} />
         </Step>
         {res.breakEven !== null && !rateApprox && (
-          <li className="text-xs text-slate-600 dark:text-slate-300">
+          <li className="text-xs text-slate-600 lg:text-sm dark:text-slate-300">
             確かめ：(売上高 − 損益分岐点売上高) × (1 − 変動費率) = (<Num>{n(res.sales)}</Num> − <Num>{n(res.breakEven)}</Num>) × <Num>{marginStr}</Num> ={' '}
             {/* (売上高 − 損益分岐点売上高) × (1 − 変動費率) は 売上高 − 変動費 − 固定費 と等しい。割り算の誤差を避けて利益をそのまま出す */}
             <Num>{n(res.profit)}</Num>。
@@ -262,10 +262,10 @@ export default function BreakEvenCalc() {
       {/* グラフ */}
       <section className="space-y-2">
         <h3 className="font-bold">
-          グラフ <span className="text-xs font-normal text-slate-500 dark:text-slate-400">売上高線と総費用線が交わる点が損益分岐点</span>
+          グラフ <span className="text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">売上高線と総費用線が交わる点が損益分岐点</span>
         </h3>
         <Chart res={res} unit={u} />
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">
           総費用線＝固定費＋変動費。売上高が 0 のときも固定費の分だけ費用がかかるので、総費用線は固定費の高さから始まる。
           {res.breakEven !== null
             ? '交点より右（売上高線が上）が利益、左（総費用線が上）が損失。'
@@ -276,7 +276,7 @@ export default function BreakEvenCalc() {
       </section>
 
       {/* ほかの指標 */}
-      <dl className="grid gap-2 sm:grid-cols-3">
+      <dl className="grid gap-2 sm:grid-cols-3 lg:gap-3">
         <Item label="限界利益（売上高 − 変動費）" value={`${n(res.contribution)} ${u}`} />
         <Item label="損益分岐点比率（損益分岐点売上高 ÷ 売上高）" value={res.bepRatio === null ? '—' : fmtPercent(res.bepRatio, 1)} />
         <Item
@@ -287,9 +287,9 @@ export default function BreakEvenCalc() {
       </dl>
 
       {/* 目標利益 */}
-      <section className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+      <section className="space-y-2 rounded-xl border border-slate-200 p-3 lg:p-4 dark:border-slate-700">
         <h3 className="font-bold">目標利益を出すのに必要な売上高</h3>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm lg:text-base">
           <label htmlFor="be-target">目標利益</label>
           <input
             id="be-target"
@@ -298,18 +298,18 @@ export default function BreakEvenCalc() {
             inputMode="decimal"
             autoComplete="off"
             aria-invalid={target === null}
-            className={`w-28 rounded-lg border-2 bg-white px-2 py-1 font-mono text-base dark:bg-slate-800 ${
+            className={`w-28 rounded-lg border-2 bg-white px-2 py-1 font-mono text-base lg:w-36 dark:bg-slate-800 ${
               target === null ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'
             }`}
           />
           <span>{u}</span>
         </div>
         {target === null ? (
-          <p className="text-sm text-red-600 dark:text-red-400">0 以上の数を入力してください。</p>
+          <p className="text-sm text-red-600 lg:text-base dark:text-red-400">0 以上の数を入力してください。</p>
         ) : targetSales === null ? (
-          <p className="text-sm">1 − 変動費率 が 0 以下なので、どれだけ売っても利益は出ない。</p>
+          <p className="text-sm lg:text-base">1 − 変動費率 が 0 以下なので、どれだけ売っても利益は出ない。</p>
         ) : (
-          <p className="text-sm">
+          <p className="text-sm lg:text-base">
             (固定費 ＋ 目標利益) ÷ (1 − 変動費率) = (<Num>{n(res.fixed)}</Num> ＋ <Num>{n(target)}</Num>) ÷{' '}
             {rateApprox && input.mode === 'amount' ? (
               <>
@@ -321,10 +321,10 @@ export default function BreakEvenCalc() {
             = <span className="font-mono text-lg font-bold whitespace-nowrap">{n(targetSales)} {u}</span>
           </p>
         )}
-        <p className="text-xs text-slate-500 dark:text-slate-400">目標利益を 0 にすると、損益分岐点売上高と同じになる。</p>
+        <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">目標利益を 0 にすると、損益分岐点売上高と同じになる。</p>
       </section>
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">
         変動費率は、売上高が変わっても一定とみなして計算する。損益分岐点では 売上高 ＝ 総費用（利益 0）になる。
       </p>
     </div>
@@ -354,7 +354,7 @@ function NumField({
 }) {
   const describedBy = [error ? `${id}-err` : '', note ? `${id}-note` : ''].filter(Boolean).join(' ') || undefined
   return (
-    <div className="flex min-w-0 flex-col gap-1 text-sm">
+    <div className="flex min-w-0 flex-col gap-1 text-sm lg:text-base">
       <label htmlFor={id} className="font-semibold">
         {label}
       </label>
@@ -367,7 +367,7 @@ function NumField({
           autoComplete="off"
           aria-invalid={!!error}
           aria-describedby={describedBy}
-          className={`w-full min-w-0 rounded-lg border-2 bg-white px-2 py-1.5 font-mono text-base dark:bg-slate-800 ${
+          className={`w-full min-w-0 rounded-lg border-2 bg-white px-2 py-1.5 font-mono text-base lg:px-3 lg:py-2 lg:text-lg dark:bg-slate-800 ${
             error ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'
           }`}
         />
@@ -375,12 +375,12 @@ function NumField({
       </span>
       {children}
       {error && (
-        <span id={`${id}-err`} className="text-xs text-red-600 dark:text-red-400">
+        <span id={`${id}-err`} className="text-xs text-red-600 lg:text-sm dark:text-red-400">
           {error}
         </span>
       )}
       {note && (
-        <span id={`${id}-note`} className="text-xs text-slate-500 dark:text-slate-400">
+        <span id={`${id}-note`} className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">
           {note}
         </span>
       )}
@@ -395,7 +395,7 @@ function Step({ mark, title, note, children }: { mark: string; title: string; no
         {mark} {title}：
       </span>
       {children}
-      {note && <span className="block text-xs text-slate-600 dark:text-slate-300">{note}</span>}
+      {note && <span className="block text-xs text-slate-600 lg:text-sm dark:text-slate-300">{note}</span>}
     </li>
   )
 }
@@ -405,15 +405,15 @@ function Num({ children, strong = false }: { children: ReactNode; strong?: boole
 }
 
 function ProfitTag({ profit, unit, hasBreakEven }: { profit: number; unit: string; hasBreakEven: boolean }) {
-  if (profit > 0) return <span className="rounded bg-green-700 px-1.5 text-xs font-bold whitespace-nowrap text-white dark:bg-green-400 dark:text-slate-950">黒字</span>
+  if (profit > 0) return <span className="rounded bg-green-700 px-1.5 text-xs font-bold lg:text-sm whitespace-nowrap text-white dark:bg-green-400 dark:text-slate-950">黒字</span>
   if (profit < 0)
     return (
-      <span className="rounded bg-red-700 px-1.5 text-xs font-bold whitespace-nowrap text-white dark:bg-red-400 dark:text-slate-950">
+      <span className="rounded bg-red-700 px-1.5 text-xs font-bold lg:text-sm whitespace-nowrap text-white dark:bg-red-400 dark:text-slate-950">
         赤字（損失 {fmtNum(-profit)} {unit}）
       </span>
     )
   return (
-    <span className="rounded bg-teal-700 px-1.5 text-xs font-bold whitespace-nowrap text-white dark:bg-teal-400 dark:text-slate-950">
+    <span className="rounded bg-teal-700 px-1.5 text-xs font-bold lg:text-sm whitespace-nowrap text-white dark:bg-teal-400 dark:text-slate-950">
       {/* 変動費率 100%・固定費 0 のときは、どの売上高でも利益 0（損益分岐点は1点に決まらない） */}
       {hasBreakEven ? '損益分岐点ちょうど' : '利益も損失も 0'}
     </span>
@@ -422,11 +422,11 @@ function ProfitTag({ profit, unit, hasBreakEven }: { profit: number; unit: strin
 
 function Item({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg bg-slate-100 px-3 py-2 dark:bg-slate-800">
-      <dt className="text-xs text-slate-600 dark:text-slate-300">{label}</dt>
-      <dd className="font-mono font-bold">
+    <div className="rounded-lg bg-slate-100 px-3 py-2 lg:px-4 lg:py-3 dark:bg-slate-800">
+      <dt className="text-xs text-slate-600 lg:text-sm dark:text-slate-300">{label}</dt>
+      <dd className="font-mono font-bold lg:mt-0.5 lg:text-xl">
         {value}
-        {note && <span className="block font-sans text-xs font-normal text-slate-500 dark:text-slate-400">{note}</span>}
+        {note && <span className="block font-sans text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">{note}</span>}
       </dd>
     </div>
   )
