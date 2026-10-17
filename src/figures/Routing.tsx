@@ -35,6 +35,12 @@ const TABLES: Partial<Record<number, { router: string; rows: [string, string][];
 
 const c = (k: Key) => ({ x: N[k].x + N[k].w / 2, y: N[k].y + N[k].h / 2 })
 
+/**
+ * 箱の上に乗せる札の横のずれ。R1 は右上へ（R2 へ）、R4 は左上から（R2 から）斜めの線が出入りするので、
+ * 札を線の反対側へ寄せて、線の端が札の下に隠れないようにする
+ */
+const TOKEN_DX: Partial<Record<Key, number>> = { r1: -20, r4: 20 }
+
 export default function Routing({ step }: FigureProps) {
   const at = PATH[Math.min(step, PATH.length - 1)]
   const pos = c(at)
@@ -54,7 +60,7 @@ export default function Routing({ step }: FigureProps) {
         const n = N[k]
         return <Box key={k} x={n.x} y={n.y} w={n.w} h={n.h} label={n.label} sub={'sub' in n ? n.sub : undefined} active={k === at} tone={k === 'sv' && step === 4 ? 'ok' : 'accent'} />
       })}
-      <Token x={pos.x} y={pos.y - 36} label="宛先 10.3.0.5" w={96} />
+      <Token x={pos.x + (TOKEN_DX[at] ?? 0)} y={pos.y - 36} label="宛先 10.3.0.5" w={96} />
 
       <Label x={14} y={24} size={12} anchor="start" weight={700} color={C.muted}>
         ホップ数：{Math.max(0, step - 1)}

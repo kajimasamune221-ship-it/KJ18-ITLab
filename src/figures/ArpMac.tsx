@@ -56,13 +56,14 @@ export default function ArpMac({ step }: FigureProps) {
         )
       })}
 
+      {/* PC-A の説明（コマ0・コマ3）は、ハブ → PC-A の線より上の左上に置く（線が箱を通り抜けないように） */}
       {step === 0 && (
         <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <rect x={14} y={96} width={250} height={48} rx={8} fill={C.bg} stroke={C.accent} />
-          <Label x={139} y={116} size={12} weight={700}>
+          <rect x={14} y={40} width={250} height={48} rx={8} fill={C.bg} stroke={C.accent} />
+          <Label x={139} y={60} size={12} weight={700}>
             192.168.1.30 に送りたい。
           </Label>
-          <Label x={139} y={134} size={12} weight={700} color={C.warn}>
+          <Label x={139} y={78} size={12} weight={700} color={C.warn}>
             でも相手のMACアドレスが分からない
           </Label>
         </motion.g>
@@ -94,15 +95,15 @@ export default function ArpMac({ step }: FigureProps) {
       )}
       {step === 3 && (
         <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <rect x={14} y={60} width={250} height={84} rx={8} fill={C.bg} stroke={C.accent} strokeWidth={2} />
-          <Label x={139} y={80} size={12} weight={700}>
+          <rect x={14} y={14} width={250} height={80} rx={8} fill={C.bg} stroke={C.accent} strokeWidth={2} />
+          <Label x={139} y={34} size={12} weight={700}>
             PC-A の ARPテーブル
           </Label>
-          <line x1={24} y1={88} x2={254} y2={88} stroke={C.line} />
-          <Label x={30} y={106} size={11} anchor="start" color={C.muted}>
+          <line x1={24} y1={42} x2={254} y2={42} stroke={C.line} />
+          <Label x={30} y={60} size={11} anchor="start" color={C.muted}>
             IPアドレス → MACアドレス
           </Label>
-          <Label x={30} y={128} size={11} anchor="start" mono weight={700}>
+          <Label x={30} y={81} size={11} anchor="start" mono weight={700}>
             192.168.1.30 → 00:1A:2B:3C:4D:03
           </Label>
         </motion.g>
