@@ -114,9 +114,11 @@ function cellWrapClasses(rows: string[][]): (col: number) => string {
   const len = (c: string) => [...c.replace(/\*\*|`/g, '')].length
   const maxLen: number[] = []
   for (const r of rows) r.forEach((c, j) => (maxLen[j] = Math.max(maxLen[j] ?? 0, len(c))))
+  // 列の多い表（5列以上）は、スマホで文節折り返しにすると列の最小幅が広がって表が枠からはみ出すので、md 以上だけにする
+  const narrowOk = maxLen.length <= 4
   return (j) => {
-    if (j === 0) return `text-pretty [word-break:auto-phrase] ${maxLen[0] <= 12 ? 'md:whitespace-nowrap' : ''}`
-    return maxLen[j] <= 4 ? 'text-pretty [word-break:auto-phrase]' : 'text-pretty md:[word-break:auto-phrase]'
+    if (j === 0) return `text-pretty ${narrowOk ? '[word-break:auto-phrase]' : 'md:[word-break:auto-phrase]'} ${maxLen[0] <= 12 ? 'md:whitespace-nowrap' : ''}`
+    return narrowOk && maxLen[j] <= 4 ? 'text-pretty [word-break:auto-phrase]' : 'text-pretty md:[word-break:auto-phrase]'
   }
 }
 
