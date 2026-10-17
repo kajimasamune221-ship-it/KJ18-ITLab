@@ -40,15 +40,49 @@ interface Seg {
   hlTone?: Tone
 }
 
+/**
+ * 等幅フォント（--font-mono）の半角1文字の幅（em）。実際に使われるフォントで1回だけ測る。
+ * BIZ UDGothic は 0.5em、BIZ UDGothic の無い端末で代わりに使われる等幅フォント（DejaVu Sans Mono・Menlo など）は約 0.6em。
+ * 幅を決め打ちにすると、フォントによって強調の枠と文字がずれたり、後ろの文字との間が空きすぎたりする
+ */
+let monoEm: number | null = null
+function monoWidthEm(): number {
+  if (monoEm !== null) return monoEm
+  let em = 0.6
+  try {
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() || 'monospace'
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (ctx) {
+      ctx.font = `100px ${family}`
+      const w = ctx.measureText('0123456789').width / 1000
+      if (w > 0.3 && w < 0.9) em = w
+    }
+  } catch {
+    // 測れないときは 0.6em とみなす
+  }
+  monoEm = em
+  return em
+}
+
+/** 等幅の文字列の幅 */
+function monoW(text: string, size: number) {
+  return text.length * size * monoWidthEm()
+}
+
 /** 等幅の文字列（左寄せ）。hl を付けた区間は色付きの枠で強調する（枠が前後の文字にかからないよう、前後に少し間を空ける） */
 const HL_PAD = 4
+
+/** Mono で並べたときの全体の幅（強調の枠の右端まで） */
+function monoSegsW(segs: Seg[], size = 13.5) {
+  return segs.reduce((w, s, i) => w + monoW(s.t, size) + (s.hl ? (i > 0 ? HL_PAD : 0) + HL_PAD : 0), 0)
+}
+
 function Mono({ x, y, segs, size = 13.5 }: { x: number; y: number; segs: Seg[]; size?: number }) {
-  const cw = size * 0.603
   let cx = x
   const rects: ReactNode[] = []
   const texts: ReactNode[] = []
   segs.forEach((s, i) => {
-    const w = s.t.length * cw
+    const w = monoW(s.t, size)
     if (s.hl) {
       cx += i > 0 ? HL_PAD : 0
       const tone = s.hlTone ?? 'warn'
@@ -56,7 +90,7 @@ function Mono({ x, y, segs, size = 13.5 }: { x: number; y: number; segs: Seg[]; 
         <rect
           key={`r${i}`}
           x={cx - 3}
-          y={y - size + 1}
+          y={y - size - 1}
           width={w + 6}
           height={size + 8}
           rx={4}
@@ -103,6 +137,12 @@ function CodeBand({ step }: { step: number }) {
   const subY = y0 + 88
 
   if (step === 3) {
+    // 変換：<script> ⇒ &lt;script&gt; → … の各部分の左端（強調の枠は文字の左右に3ずつはみ出す）
+    const conv0 = CX0 + 56
+    const conv1 = conv0 + monoW('<script>', 13.5) + 3 + 18
+    const conv2 = conv1 + 14 + 18 + 3
+    const convX = [conv0, conv1, conv2, conv2 + monoW('&lt;script&gt;', 13.5) + 3 + 18]
+    const convY = y0 + 94 // 上の4つの枠との間をあける
     const maps: [string, string][] = [
       ['<', '&lt;'],
       ['>', '&gt;'],
@@ -123,15 +163,15 @@ function CodeBand({ step }: { step: number }) {
             </g>
           )
         })}
-        <Label x={CX0} y={y0 + 90} size={12.5} anchor="start" weight={700}>
+        <Label x={CX0} y={convY} size={12.5} anchor="start" weight={700}>
           変換：
         </Label>
-        <Mono x={CX0 + 56} y={y0 + 90} size={13.5} segs={[{ t: '<script>', c: C.warn, w: 700, hl: true, hlTone: 'warn' }]} />
-        <Label x={CX0 + 176} y={y0 + 90} size={14} anchor="start" weight={700} color={C.fg}>
+        <Mono x={convX[0]} y={convY} size={13.5} segs={[{ t: '<script>', c: C.warn, w: 700, hl: true, hlTone: 'warn' }]} />
+        <Label x={convX[1]} y={convY} size={14} anchor="start" weight={700} color={C.fg}>
           ⇒
         </Label>
-        <Mono x={CX0 + 206} y={y0 + 90} size={13.5} segs={[{ t: '&lt;script&gt;', c: C.ok, w: 700, hl: true, hlTone: 'ok' }]} />
-        <Label x={CX0 + 348} y={y0 + 90} size={12.5} anchor="start" weight={700} color={C.ok}>
+        <Mono x={convX[2]} y={convY} size={13.5} segs={[{ t: '&lt;script&gt;', c: C.ok, w: 700, hl: true, hlTone: 'ok' }]} />
+        <Label x={convX[3]} y={convY} size={12.5} anchor="start" weight={700} color={C.ok}>
           → タグとして解釈されない
         </Label>
       </Fade>
@@ -154,6 +194,9 @@ function CodeBand({ step }: { step: number }) {
 
   // step 0: 罠リンク / step 1,2: 反射された HTML
   const isLink = step === 0
+  const reflectSegs: Seg[] = [{ t: '...<p>result: ', c: C.muted }, { t: SCRIPT, c: C.warn, w: 700, hl: true, hlTone: 'warn' }, { t: ' </p>...', c: C.muted }]
+  // 「実行される」は HTML の行の右へ置く
+  const badgeX = CX0 + monoSegsW(reflectSegs) + 16
   return (
     <Fade k={isLink ? 'link' : 'reflect'}>
       <Label x={CX0} y={titleY} size={13} anchor="start" weight={700} color={C.warn}>
@@ -163,11 +206,11 @@ function CodeBand({ step }: { step: number }) {
         <Mono x={CX0} y={lineY} segs={[{ t: URL_HEAD, c: C.muted }, { t: SCRIPT, c: C.warn, w: 700, hl: true, hlTone: 'warn' }]} />
       ) : (
         <>
-          <Mono x={CX0} y={lineY} segs={[{ t: '...<p>result: ', c: C.muted }, { t: SCRIPT, c: C.warn, w: 700, hl: true, hlTone: 'warn' }, { t: ' </p>...', c: C.muted }]} />
+          <Mono x={CX0} y={lineY} segs={reflectSegs} />
           {step === 2 && (
             <g>
-              <rect x={CX0 + 512} y={lineY - 15} width={94} height={22} rx={11} fill={C.warnSoft} stroke={C.warn} strokeWidth={1.6} />
-              <Label x={CX0 + 559} y={lineY} size={11.5} weight={700} color={C.warn}>
+              <rect x={badgeX} y={lineY - 15} width={94} height={22} rx={11} fill={C.warnSoft} stroke={C.warn} strokeWidth={1.6} />
+              <Label x={badgeX + 47} y={lineY} size={11.5} weight={700} color={C.warn}>
                 実行される
               </Label>
             </g>
@@ -243,7 +286,7 @@ function BrowserBand({ step }: { step: number }) {
             document.cookie を読み取り、攻撃者のサーバへ送信する
           </Label>
           <Mono x={BB.x + 30} y={bodyTop + 58} size={12.5} segs={[{ t: 'SID=8f3a2b9c1d', c: C.warn, w: 700 }]} />
-          <Label x={BB.x + 142} y={bodyTop + 58} size={12} anchor="start" color={C.muted}>
+          <Label x={BB.x + 30 + monoW('SID=8f3a2b9c1d', 12.5) + 8} y={bodyTop + 58} size={12} anchor="start" color={C.muted}>
             （ログイン中のセッションIDが盗まれ、なりすまされる）
           </Label>
         </Fade>
@@ -271,7 +314,7 @@ function BrowserBand({ step }: { step: number }) {
             「
           </Label>
           <Mono x={BB.x + 42} y={bodyTop + 44} size={12.5} segs={[{ t: SCRIPT, c: C.fg }]} />
-          <Label x={BB.x + 42 + SCRIPT.length * 12.5 * 0.603 + 4} y={bodyTop + 44} size={13} anchor="start">
+          <Label x={BB.x + 42 + monoW(SCRIPT, 12.5) + 4} y={bodyTop + 44} size={13} anchor="start">
             」の検索結果
           </Label>
           <Label x={BB.x + 16} y={bodyTop + 76} size={12.5} anchor="start" weight={700} color={C.ok}>

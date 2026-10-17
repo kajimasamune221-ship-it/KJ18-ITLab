@@ -22,8 +22,9 @@ const INP = { x: 250, y: 162, w: 210, h: 72 }
 const FAQ = { x: 540, y: 12, w: 76, h: 56 }
 const SECRET = { x: 628, y: 12, w: 76, h: 56 }
 const AI = { x: 540, y: 112, w: 164, h: 80 }
-// 下の段は行の間隔を詰めて図を横長に近づける（広い画面では図が画面の高さで縮むので、その分だけ大きく表示される）
-const RES = { x: 16, y: 292, w: 688, h: 134 }
+// 下の段は、対策のコマで3つの盾（高さ約29）が縦に並ぶ高さにする（盾どうし・見出しとの間を空ける）。
+// 高くしすぎると広い画面では図が画面の高さで縮むので、必要な分だけにする
+const RES = { x: 16, y: 292, w: 688, h: 152 }
 const H = RES.y + RES.h + 12 // 図の高さ
 
 /** 回答がチャット画面へ戻る経路 */
@@ -352,7 +353,8 @@ function Result({ step }: { step: number }) {
             対策：3つの盾を重ねて守る（1つが破られても、ほかで止める）
           </Label>
           {DEFENSES.map((d, i) => {
-            const y = RES.y + 52 + i * 31
+            // 盾は文字の基準線から上へ18・下へ11はみ出す。見出しの下に約11、盾どうしの間に6あける
+            const y = RES.y + 60 + i * 35
             return (
               <g key={d.title}>
                 <Shield x={RES.x + 34} y={y - 4} n={i + 1} />
@@ -379,7 +381,7 @@ function Result({ step }: { step: number }) {
           {r.title}
         </Label>
         {r.lines.map((t, i) => (
-          <Label key={t} x={RES.x + 18} y={RES.y + 58 + i * 26} size={13} anchor="start">
+          <Label key={t} x={RES.x + 18} y={RES.y + 64 + i * 28} size={13} anchor="start">
             {t}
           </Label>
         ))}

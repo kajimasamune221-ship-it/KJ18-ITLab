@@ -10,8 +10,10 @@ const SENDER = { x: 20, y: 130, w: 120, h: 70 }
 const RECEIVER = { x: 580, y: 130, w: 120, h: 70 }
 const ROUTER_A = { x: 300, y: 30 }
 const ROUTER_B = { x: 300, y: 250 }
-/** 受信側に届いたパケットを並べる高さ */
-const BUFFER_Y = RECEIVER.y + RECEIVER.h + 44
+/** 消えた3番を置く場所。ルータA → 受信側の線より上の空いた所に置き、横に「消失」の注記を並べる */
+const LOST = { x: ROUTER_A.x + 180, y: ROUTER_A.y + 6 }
+/** 受信側に届いたパケットを並べる高さ（ルータB → 受信側の線から、左端の札を離す） */
+const BUFFER_Y = RECEIVER.y + RECEIVER.h + 50
 
 /** 各コマでの各パケットの中心座標と表示 */
 function placement(id: number, step: number): { x: number; y: number; visible: boolean; tone?: 'accent' | 'warn' | 'ok' } {
@@ -25,7 +27,7 @@ function placement(id: number, step: number): { x: number; y: number; visible: b
   // 受信側のバッファ（届いた順に並ぶ：2,4,1）。ルータBからの線にかからないよう、受信側の少し下に並べる
   const arrivedOrder = [1, 3, 0]
   if (step === 3 || step === 4) {
-    if (id === 2) return { x: ROUTER_A.x + 170, y: ROUTER_A.y + 30, visible: step === 3, tone: 'warn' }
+    if (id === 2) return { x: LOST.x, y: LOST.y, visible: step === 3, tone: 'warn' }
     const k = arrivedOrder.indexOf(id)
     return { x: RECEIVER.x - 40 + k * 54, y: BUFFER_Y, visible: true }
   }
@@ -56,7 +58,7 @@ export default function PacketSplit({ step }: FigureProps) {
       {/* 消失の印 */}
       {step === 3 && (
         <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}>
-          <Label x={ROUTER_A.x + 170} y={ROUTER_A.y + 70} size={13} weight={700} color={C.warn}>
+          <Label x={LOST.x + 34} y={LOST.y + 5} size={13} weight={700} color={C.warn} anchor="start">
             ✕ 3番が消失
           </Label>
         </motion.g>

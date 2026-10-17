@@ -29,12 +29,18 @@ const HOPS: Record<number, Arrow> = {
   5: { from: right(CACHE), to: left(EX), q: 'www.example.jp は？', a: `${IP} です` },
 }
 
+/** 問合せ（実線）と応答（破線）の、線に垂直な方向の間隔の半分 */
+const GAP = 8
+
 function Exchange({ arrow }: { arrow: Arrow }) {
   const { from, to } = arrow
+  // 両端は箱の左右の辺に付けたまま上下にずらす。斜めの線でも線どうしの間隔が 2×GAP になるよう、傾きの分だけ多くずらす
+  const len = Math.hypot(to.x - from.x, to.y - from.y)
+  const dy = (GAP * len) / Math.abs(to.x - from.x)
   return (
     <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <line x1={from.x} y1={from.y - 6} x2={to.x} y2={to.y - 6} stroke={C.accent} strokeWidth={2.5} markerEnd="url(#arrow-accent)" />
-      <line x1={to.x} y1={to.y + 6} x2={from.x} y2={from.y + 6} stroke={C.info} strokeWidth={2.5} strokeDasharray="6 4" markerEnd="url(#arrow-info)" />
+      <line x1={from.x} y1={from.y - dy} x2={to.x} y2={to.y - dy} stroke={C.accent} strokeWidth={2.5} markerEnd="url(#arrow-accent)" />
+      <line x1={to.x} y1={to.y + dy} x2={from.x} y2={from.y + dy} stroke={C.info} strokeWidth={2.5} strokeDasharray="6 4" markerEnd="url(#arrow-info)" />
       {/* 問合せと応答の中身は下のパネルに出す（矢印の上に置くと箱と重なるため） */}
       {/* 幅は文字に合わせて控えめにする（右端を広げると example.jp への矢印と重なる） */}
       <rect x={182} y={252} width={290} height={56} rx={8} fill={C.bg} stroke={C.line} />

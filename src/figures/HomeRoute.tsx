@@ -16,6 +16,12 @@ const NODES = [
 
 const W = 124
 const H = 54
+/** 「データ」の札の高さ。中心を箱の上辺の 4 上にして乗せる */
+const TOKEN_H = 22
+/** 箱の上辺から「データ」の札の上端までの高さ */
+const TOKEN_TOP = TOKEN_H / 2 + 4
+/** 下へ縦の線が出る箱（ルータ） */
+const DOWN_FROM = 3
 
 function center(i: number) {
   return { x: NODES[i].x + W / 2, y: NODES[i].y + H / 2 }
@@ -50,10 +56,12 @@ export default function HomeRoute({ step }: FigureProps) {
         const bx = horizontal ? (a.x < b.x ? b.x - W / 2 : b.x + W / 2) : b.x
         const ay = horizontal ? a.y : a.y + H / 2
         const by = horizontal ? b.y : b.y - H / 2
+        // 縦の線（ルータ → ONU）は、「データ」の札が ONU に乗っている間だけ札の上で止める（矢印の先が札に隠れないように）
+        const tipY = !horizontal && step === l.to ? by - (TOKEN_TOP + 3) : by
         return (
           <g key={l.from}>
-            <Line x1={ax} y1={ay} x2={bx} y2={by} arrow active={passed} dashed={l.medium === '電波'} />
-            {/* 横の線の名前は、強調時に大きくなる矢印の先と重ならない高さに置く */}
+            <Line x1={ax} y1={ay} x2={bx} y2={tipY} arrow active={passed} dashed={l.medium === '電波'} />
+            {/* 横の線の名前は、矢印の先と重ならない高さに置く */}
             <Label x={(ax + bx) / 2 + (horizontal ? 0 : 52)} y={(ay + by) / 2 + (horizontal ? -15 : 4)} size={11} color={C.muted}>
               {l.medium}
             </Label>
@@ -64,15 +72,16 @@ export default function HomeRoute({ step }: FigureProps) {
       {NODES.map((n, i) => (
         <g key={i}>
           <Box x={n.x} y={n.y} w={W} h={H} label={n.label} sub={n.sub} active={i === step} />
+          {/* ルータの下からは ONU への縦の線が出るので、ルータの説明だけ線の左に寄せる */}
           {i === step && (
-            <Label x={n.x + W / 2} y={n.y + H + 18} size={12} weight={700} color={C.accent}>
+            <Label x={i === DOWN_FROM ? n.x + W / 2 - 10 : n.x + W / 2} y={n.y + H + 18} size={12} weight={700} color={C.accent} anchor={i === DOWN_FROM ? 'end' : 'middle'}>
               {n.note}
             </Label>
           )}
         </g>
       ))}
 
-      <Token x={pos.x} y={pos.y - H / 2 - 4} label="データ" w={52} />
+      <Token x={pos.x} y={pos.y - H / 2 - TOKEN_TOP + TOKEN_H / 2} label="データ" w={52} h={TOKEN_H} />
     </Svg>
   )
 }

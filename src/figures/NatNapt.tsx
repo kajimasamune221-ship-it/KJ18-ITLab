@@ -106,8 +106,9 @@ export default function NatNapt({ step }: FigureProps) {
           </motion.g>
         ))}
       </g>
+      {/* 振り分けの説明は、ルータの真下（変換表との間）に置く */}
       {step === 4 && (
-        <Label x={140} y={290} size={12} weight={700} color={C.accent}>
+        <Label x={r.x} y={ROUTER.y + ROUTER.h + 32} size={12} weight={700} color={C.accent}>
           ポート番号で振り分ける
         </Label>
       )}
