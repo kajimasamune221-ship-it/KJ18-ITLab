@@ -571,7 +571,8 @@ export default function Normalization({ step }: FigureProps) {
   return (
     <Svg w={720} h={424} title="受注表を非正規形から第1・第2・第3正規形へと分けていき、関数従属にもとづいて表を分ける流れ">
       <defs>
-        <marker id="nf-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        {/* 矢印の先は kit.tsx の共通の矢印と同じく、線の太さによらず 12 単位にそろえる（青・緑の矢印と同じ大きさ） */}
+        <marker id="nf-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
           <path d="M0 0L10 5L0 10z" fill={C.amber} />
         </marker>
       </defs>

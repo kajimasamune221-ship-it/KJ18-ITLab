@@ -275,7 +275,8 @@ export default function FirewallZones({ step }: FigureProps) {
   return (
     <Svg w={720} h={H} title="インターネット・ファイアウォール・DMZ・社内LANの配置と、IDS・IPS・WAFの役割">
       <defs>
-        <marker id="fw-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        {/* 矢印の先は kit.tsx の共通の矢印と同じく、線の太さによらず 12 単位にそろえる */}
+        <marker id="fw-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
           <path d="M0 0L10 5L0 10z" fill={C.amber} />
         </marker>
       </defs>

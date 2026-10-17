@@ -14,17 +14,57 @@ import { C, Label, Svg, type FigureProps } from './kit'
  */
 type Tone = 'accent' | 'info' | 'warn' | 'ok' | 'amber'
 
-const CW = 8.4 // 等幅の1文字の幅（文字は各マスの中央に置くので、フォントが変わっても枠とずれない）
 const CODE_SIZE = 14
 
+/**
+ * 等幅フォント（--font-mono）の半角1文字の幅（em）。実際に使われるフォントで1回だけ測る。
+ * BIZ UDGothic は 0.5em、BIZ UDGothic の無い端末で代わりに使われる等幅フォント（DejaVu Sans Mono・Menlo など）は約 0.6em。
+ * 升目の幅を決め打ちにすると、フォントによって文字の間が空きすぎたり、文字どうしが重なったりする
+ */
+let monoEm: number | null = null
+function monoWidthEm(): number {
+  if (monoEm !== null) return monoEm
+  let em = 0.6
+  try {
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim()
+    // 字体の指定（CSS）がまだ読めないときは、覚えずに 0.6em で描き、次の描画で測り直す
+    if (!family) return em
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (ctx) {
+      ctx.font = `100px ${family}`
+      const w = ctx.measureText('0123456789').width / 1000
+      if (w > 0.3 && w < 0.9) em = w
+    }
+  } catch {
+    // 測れないときは 0.6em とみなす
+  }
+  monoEm = em
+  return em
+}
+
+/** SQL文の1文字の升目の幅（文字は各升目の中央に置く。枠・下線の位置は文字数×この幅で決める） */
+function cellW() {
+  return CODE_SIZE * monoWidthEm()
+}
+
+/** 入力した部分を囲む枠の前後にあける間（枠の線が、となりの ' などの文字に触れないように） */
+const GAP = 5
+
+/** i 文字目の升目の左端。gaps に挙げた位置（文字の番号）の手前ごとに GAP ずつ右へずらす */
+function cellX(x: number, i: number, gaps: number[] = []) {
+  return x + i * cellW() + GAP * gaps.filter((g) => g <= i).length
+}
+
+// 広い画面では図が画面の高さで縮むので、中の段・下の段の高さは中身が収まる分だけにする（図を横長に近づける）
 const FORM = { x: 16, y: 12, w: 232, h: 168 }
 const APP = { x: 290, y: 12, w: 414, h: 168 }
-const SENT = { x: 16, y: 202, w: 688, h: 140 }
-const DB = { x: 16, y: 364, w: 250, h: 112 }
-const RES = { x: 290, y: 364, w: 414, h: 112 }
+const SENT = { x: 16, y: 202, w: 688, h: 124 }
+const DB = { x: 16, y: 348, w: 250, h: 104 }
+const RES = { x: 290, y: 348, w: 414, h: 104 }
+const H = DB.y + DB.h + 12 // 図の高さ
 
-const SQL_X = 40
-const SQL_Y = 262
+const SQL_X = 32
+const SQL_Y = SENT.y + 52
 
 /** 通常のログイン */
 const NORMAL = { id: 'taro', pw: 'hana2026' }
@@ -74,6 +114,7 @@ function Code({
   color,
   weight,
   size = CODE_SIZE,
+  gaps,
 }: {
   x: number
   y: number
@@ -81,12 +122,25 @@ function Code({
   color?: (i: number) => string
   weight?: (i: number) => number
   size?: number
+  /** この番号の文字の手前に間をあける（CharBox と同じものを渡す） */
+  gaps?: number[]
 }) {
+  const CW = cellW()
+  // 字体は <text> ごとに style で指定する（index.css の「svg text」の指定が <text> に直接当たるので、<g> からの継承では等幅にならない）
   return (
-    <g style={{ fontFamily: 'var(--font-mono)' }}>
+    <g>
       {[...text].map((ch, i) =>
         ch === ' ' ? null : (
-          <text key={i} x={x + i * CW + CW / 2} y={y} textAnchor="middle" fontSize={size} fill={color ? color(i) : C.fg} fontWeight={weight ? weight(i) : 400}>
+          <text
+            key={i}
+            x={cellX(x, i, gaps) + CW / 2}
+            y={y}
+            textAnchor="middle"
+            fontSize={size}
+            fill={color ? color(i) : C.fg}
+            fontWeight={weight ? weight(i) : 400}
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
             {ch}
           </text>
         ),
@@ -96,13 +150,34 @@ function Code({
 }
 
 /** 文字の範囲 [from, to) を囲む枠 */
-function CharBox({ x, y, range, tone, dashed = false, fill = true }: { x: number; y: number; range: [number, number]; tone: Tone; dashed?: boolean; fill?: boolean }) {
+function CharBox({
+  x,
+  y,
+  range,
+  tone,
+  dashed = false,
+  fill = true,
+  gaps,
+  pad = 2,
+}: {
+  x: number
+  y: number
+  range: [number, number]
+  tone: Tone
+  dashed?: boolean
+  fill?: boolean
+  gaps?: number[]
+  /** 升目の外へはみ出す幅（枠の線が、枠の中の最初・最後の文字に触れないように） */
+  pad?: number
+}) {
   const [from, to] = range
+  const left = cellX(x, from, gaps) - pad
+  const right = cellX(x, to - 1, gaps) + cellW() + pad
   return (
     <rect
-      x={x + from * CW - 2}
+      x={left}
       y={y - 16}
-      width={(to - from) * CW + 4}
+      width={right - left}
       height={22}
       rx={4}
       fill={fill ? C[`${tone}Soft` as const] : 'none'}
@@ -186,6 +261,7 @@ function LoginForm({ step }: { step: number }) {
 
 /* ---------------- 上の段：Webアプリ（SQL文の作り方） ---------------- */
 function AppPanel({ step }: { step: number }) {
+  const CW = cellW()
   const safe = step >= 3
   const x0 = APP.x + 20
   const l1 = APP.y + 86
@@ -244,7 +320,10 @@ function AppPanel({ step }: { step: number }) {
 
 /* ---------------- 中の段：データベースに送られるもの ---------------- */
 function SentConcat({ step }: { step: number }) {
+  const CW = cellW()
   const sql = step === 0 ? SQL_NORMAL : SQL_ATTACK
+  // 入力した部分（枠）の前後に間をあける
+  const gaps = sql.inputs.flat()
   const tone: Tone = step === 0 ? 'accent' : 'warn'
   // 構文として働く部分：pw を閉じる ' と、OR '1'='1'
   const inSyntax = (i: number) => i >= OR_AT && i < SQL_ATTACK.text.length
@@ -258,17 +337,17 @@ function SentConcat({ step }: { step: number }) {
       </Label>
 
       {sql.inputs.map((r) => (
-        <CharBox key={r[0]} x={SQL_X} y={SQL_Y} range={r} tone={tone} />
+        <CharBox key={r[0]} x={SQL_X} y={SQL_Y} range={r} tone={tone} gaps={gaps} pad={3} />
       ))}
-      <Code x={SQL_X} y={SQL_Y} text={sql.text} color={(i) => (syntax(i) ? C.warn : C.fg)} weight={(i) => (syntax(i) ? 700 : 400)} />
+      <Code x={SQL_X} y={SQL_Y} text={sql.text} gaps={gaps} color={(i) => (syntax(i) ? C.warn : C.fg)} weight={(i) => (syntax(i) ? 700 : 400)} />
 
       {step === 0 && (
-        <Label x={SQL_X} y={SQL_Y + 44} size={12} anchor="start">
+        <Label x={SQL_X} y={SQL_Y + 42} size={12} anchor="start">
           入力した taro と hana2026 が、SQL文の中にそのまま入る（ここではまだ問題ない）
         </Label>
       )}
       {step === 1 && (
-        <Label x={SQL_X} y={SQL_Y + 44} size={12} anchor="start" color={C.warn} weight={700}>
+        <Label x={SQL_X} y={SQL_Y + 42} size={12} anchor="start" color={C.warn} weight={700}>
           攻撃者の入力 ' OR '1'='1 も、そのままSQL文に入る
         </Label>
       )}
@@ -279,25 +358,26 @@ function SentConcat({ step }: { step: number }) {
             { r: PART_FALSE, text: '偽（パスワード違い）', color: C.muted },
             { r: PART_TRUE, text: '常に真', color: C.warn },
           ].map(({ r, text, color }) => {
-            const x1 = SQL_X + r[0] * CW
-            const x2 = SQL_X + r[1] * CW
+            const x1 = cellX(SQL_X, r[0], gaps)
+            const x2 = cellX(SQL_X, r[1] - 1, gaps) + CW
             return (
               <g key={r[0]}>
                 <path d={`M${x1} ${SQL_Y + 10}V${SQL_Y + 16}H${x2}V${SQL_Y + 10}`} fill="none" stroke={color} strokeWidth={2} />
-                <Label x={(x1 + x2) / 2} y={SQL_Y + 34} size={12} weight={700} color={color}>
+                <Label x={(x1 + x2) / 2} y={SQL_Y + 31} size={12} weight={700} color={color}>
                   {text}
                 </Label>
               </g>
             )
           })}
-          <rect x={540} y={SQL_Y - 27} width={156} height={50} rx={8} fill={C.warnSoft} stroke={C.warn} strokeWidth={2} />
-          <Label x={618} y={SQL_Y - 7} size={12.5} weight={700} color={C.warn}>
+          {/* 右上の凡例と重ならないよう、SQL文と下の注記の間の高さに置く */}
+          <rect x={546} y={SQL_Y - 20} width={150} height={46} rx={8} fill={C.warnSoft} stroke={C.warn} strokeWidth={2} />
+          <Label x={621} y={SQL_Y - 2} size={12.5} weight={700} color={C.warn}>
             偽 OR 真 ＝ 真
           </Label>
-          <Label x={618} y={SQL_Y + 13} size={12} weight={700} color={C.warn}>
+          <Label x={621} y={SQL_Y + 16} size={12} weight={700} color={C.warn}>
             WHERE句の条件が常に真
           </Label>
-          <Label x={SQL_X} y={SQL_Y + 64} size={12} anchor="start">
+          <Label x={SQL_X} y={SQL_Y + 57} size={12} anchor="start">
             入力の先頭の ' が pw の文字列を閉じ、続く OR '1'='1 が「SQLの構文」として働いてしまう
           </Label>
         </Fade>
@@ -307,8 +387,9 @@ function SentConcat({ step }: { step: number }) {
 }
 
 function SentPrepared({ step }: { step: number }) {
-  const y1 = SENT.y + 58
-  const y2 = SENT.y + 116
+  const CW = cellW()
+  const y1 = SENT.y + 52
+  const y2 = SENT.y + 104
   const codeX = 138
   const q1 = codeX + (PREP_Q1 + 0.5) * CW // 1つ目の ? の中心
   const q2 = codeX + (PREP_Q2 + 0.5) * CW // 2つ目の ? の中心
@@ -388,29 +469,29 @@ function Database({ step }: { step: number }) {
   // 返ってくる行：通常は taro だけ、攻撃が通ると全員、対策後は0件
   const hit = (u: string) => (step === 0 ? u === 'taro' : step === 2)
   const tone: Tone = step === 0 ? 'ok' : 'warn'
-  const rowY = (i: number) => DB.y + 62 + i * 19
+  const rowY = (i: number) => DB.y + 57 + i * 18
   // 実行したコマだけ、返ってきた行の数を出す
   const count = step === 0 ? '返る行：1件' : step === 2 ? '返る行：3件' : step === 4 ? '返る行：0件' : null
   return (
     <Panel b={DB} active={step === 0 || step === 2 || step === 4} tone={step === 2 ? 'warn' : 'ok'}>
-      <Label x={DB.x + 14} y={DB.y + 22} size={13} anchor="start" weight={700}>
+      <Label x={DB.x + 14} y={DB.y + 21} size={13} anchor="start" weight={700}>
         データベース（users 表）
       </Label>
-      <Label x={DB.x + 24} y={DB.y + 42} size={11} anchor="start" color={C.muted}>
+      <Label x={DB.x + 24} y={DB.y + 38} size={11} anchor="start" color={C.muted}>
         id
       </Label>
-      <Label x={DB.x + 104} y={DB.y + 42} size={11} anchor="start" color={C.muted}>
+      <Label x={DB.x + 104} y={DB.y + 38} size={11} anchor="start" color={C.muted}>
         pw
       </Label>
       {count && (
-        <Label x={DB.x + DB.w - 20} y={DB.y + 42} size={12} anchor="end" weight={700} color={step === 2 ? C.warn : C.ok}>
+        <Label x={DB.x + DB.w - 20} y={DB.y + 38} size={12} anchor="end" weight={700} color={step === 2 ? C.warn : C.ok}>
           {count}
         </Label>
       )}
-      <line x1={DB.x + 14} y1={DB.y + 48} x2={DB.x + DB.w - 14} y2={DB.y + 48} stroke={C.line} />
+      <line x1={DB.x + 14} y1={DB.y + 43} x2={DB.x + DB.w - 14} y2={DB.y + 43} stroke={C.line} />
       {USERS.map((u, i) => (
         <g key={u}>
-          {hit(u) && <rect x={DB.x + 14} y={rowY(i) - 14} width={DB.w - 28} height={18} rx={3} fill={C[`${tone}Soft` as const]} />}
+          {hit(u) && <rect x={DB.x + 14} y={rowY(i) - 13} width={DB.w - 28} height={17} rx={3} fill={C[`${tone}Soft` as const]} />}
           <Label x={DB.x + 24} y={rowY(i)} size={12} anchor="start" mono>
             {u}
           </Label>
@@ -462,7 +543,7 @@ export default function SqlInjection({ step }: FigureProps) {
   const appBottom = APP.y + APP.h
   const sentArrowX = APP.x + APP.w / 2
   return (
-    <Svg w={720} h={488} title="SQLインジェクション：入力値をSQL文につなげると、' OR '1'='1 で条件が常に真になる。プレースホルダで防ぐ">
+    <Svg w={720} h={H} title="SQLインジェクション：入力値をSQL文につなげると、' OR '1'='1 で条件が常に真になる。プレースホルダで防ぐ">
       <LoginForm step={step} />
 
       {/* ログイン画面 → Webアプリ */}
