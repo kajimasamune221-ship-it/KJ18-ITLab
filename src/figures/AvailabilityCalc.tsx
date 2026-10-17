@@ -118,8 +118,8 @@ export default function AvailabilityCalc() {
         <h3 id="avail-connect" className="font-bold">
           ② 装置をつないだときの稼働率
         </h3>
-        {/* 入力とスライダーの行は、広い画面でも間延びしない幅に抑える */}
-        <div className="max-w-2xl space-y-2">
+        {/* 入力とスライダーの行は、下の直列・並列のカード、③の棒と同じく横幅いっぱいに使う（寄せ方をそろえる。スライダーが長いほど細かく動かせる） */}
+        <div className="space-y-2">
           {DEVS.map((d) => (
             <RateInput key={d} dev={d} value={rateText[d]} rate={r[d]} onChange={(v) => setRate(d, v)} />
           ))}
@@ -161,7 +161,7 @@ export default function AvailabilityCalc() {
         </Card>
 
         <Card title="直列と並列の組合せ" note="内側のまとまり（①）を1台の装置とみなして、順に計算する">
-          <div role="group" aria-label="組合せのつなぎ方" className="grid gap-2 sm:grid-cols-2 lg:mx-auto lg:max-w-3xl">
+          <div role="group" aria-label="組合せのつなぎ方" className="grid gap-2 sm:grid-cols-2">
             {COMBOS.map((o) => (
               <button
                 key={o.kind}
@@ -221,8 +221,8 @@ export default function AvailabilityCalc() {
         <h3 id="avail-compare" className="font-bold">
           ③ 1台のときと比べる
         </h3>
-        {/* 名前と数字が離れすぎないよう、広い画面でも棒の行は読みやすい幅に抑える */}
-        <div className="max-w-3xl space-y-1.5 lg:space-y-2">
+        {/* 棒の行は横幅いっぱい（①の帯・②のスライダーと寄せ方をそろえる）。名前と数字の間は棒がつなぐ */}
+        <div className="space-y-1.5 lg:space-y-2">
           {bars.map((o) => (
             <Bar key={o.label} {...o} valueWidth={valueWidth} />
           ))}

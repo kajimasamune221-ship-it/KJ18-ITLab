@@ -427,7 +427,7 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
       {head}
       <p className="text-sm lg:text-base">
         <span className="font-bold">{result.truncated ? `${MAX_ROWS} 行以上` : `${result.rows.length} 行`}</span>
-        {result.truncated && <span className="text-xs text-slate-500 dark:text-slate-400">（先頭の {MAX_ROWS} 行だけ表示）</span>}
+        {result.truncated && <span className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">（先頭の {MAX_ROWS} 行だけ表示）</span>}
       </p>
       {/* スマホでは枠いっぱい。sm 以上は表の幅を中身に合わせる（列が画面いっぱいに広がって、同じ行の値が遠く離れないように） */}
       <div
@@ -474,7 +474,7 @@ function ResultView({ result, index, many }: { result: StatementResult; index: n
         </table>
       </div>
       {wide && (
-        <p className="text-center text-xs text-slate-500 dark:text-slate-400" aria-hidden>
+        <p className="text-center text-xs text-slate-500 lg:text-sm dark:text-slate-400" aria-hidden>
           ← 表は横にスクロールできます →
         </p>
       )}

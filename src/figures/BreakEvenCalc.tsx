@@ -190,6 +190,26 @@ export default function BreakEvenCalc() {
         )}
       </div>
 
+      {/* グラフ：入力欄のすぐ下に置く（値を変えたら、スクロールしないで線と交点の動きが見えるように）。計算の手順はグラフの下 */}
+      <section className="space-y-2">
+        <h3 className="font-bold">
+          グラフ <span className="text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">売上高線と総費用線が交わる点が損益分岐点</span>
+        </h3>
+        {/* 広い画面では、グラフの高さを「画面の高さ − 例のボタン・入力欄の分」までに抑える（例のボタンからグラフの下端までが1画面に収まる。
+            低すぎて読めなくならないよう 22rem は残す） */}
+        <div className="lg:[&_svg]:max-h-[max(22rem,calc(100dvh-20rem))]">
+          <Chart res={res} unit={u} />
+        </div>
+        <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">
+          総費用線＝固定費＋変動費。売上高が 0 のときも固定費の分だけ費用がかかるので、総費用線は固定費の高さから始まる。
+          {res.breakEven !== null
+            ? '交点より右（売上高線が上）が利益、左（総費用線が上）が損失。'
+            : res.fixed === 0 && res.rate === 1
+              ? 'いまは総費用線が売上高線と重なっていて、どの売上高でも利益は 0。'
+              : 'いまは総費用線がいつも売上高線より上にあり、2本の線は交わらない（損益分岐点が無い）。'}
+        </p>
+      </section>
+
       {/* 計算の手順 */}
       <ol className="space-y-2 rounded-xl bg-slate-100 p-3 text-sm sm:text-[15px] lg:space-y-2.5 lg:p-4 lg:text-base dark:bg-slate-800">
         <Step mark="①" title={input.mode === 'amount' ? '変動費率' : '変動費'}>
@@ -258,22 +278,6 @@ export default function BreakEvenCalc() {
           </li>
         )}
       </ol>
-
-      {/* グラフ */}
-      <section className="space-y-2">
-        <h3 className="font-bold">
-          グラフ <span className="text-xs font-normal text-slate-500 lg:text-sm dark:text-slate-400">売上高線と総費用線が交わる点が損益分岐点</span>
-        </h3>
-        <Chart res={res} unit={u} />
-        <p className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">
-          総費用線＝固定費＋変動費。売上高が 0 のときも固定費の分だけ費用がかかるので、総費用線は固定費の高さから始まる。
-          {res.breakEven !== null
-            ? '交点より右（売上高線が上）が利益、左（総費用線が上）が損失。'
-            : res.fixed === 0 && res.rate === 1
-              ? 'いまは総費用線が売上高線と重なっていて、どの売上高でも利益は 0。'
-              : 'いまは総費用線がいつも売上高線より上にあり、2本の線は交わらない（損益分岐点が無い）。'}
-        </p>
-      </section>
 
       {/* ほかの指標 */}
       <dl className="grid gap-2 sm:grid-cols-3 lg:gap-3">

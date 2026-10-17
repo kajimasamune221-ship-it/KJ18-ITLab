@@ -115,8 +115,10 @@ export default function BaseConverter() {
                 ＋1
               </button>
             </span>
+            {/* エラー文は列の幅を広げない（sm 以上は w-0＋min-w-full で、列の幅＝入力欄の行の幅の中で折り返す）。
+                広げると右隣の「2進数」の入力欄が、打っている最中に右へずれる */}
             {!decOk && (
-              <span id="bc-dec-err" className="text-xs text-red-600 sm:max-w-xs lg:text-sm dark:text-red-400">
+              <span id="bc-dec-err" className="text-xs text-red-600 sm:w-0 sm:min-w-full lg:text-sm dark:text-red-400">
                 −128〜255 の整数を入力してください（下は直前の値のまま）
               </span>
             )}
@@ -134,7 +136,7 @@ export default function BaseConverter() {
               className={`${input} tracking-widest sm:w-52 lg:w-60 ${binOk ? 'border-slate-300 dark:border-slate-600' : 'border-red-500'}`}
             />
             {!binOk && (
-              <span id="bc-bin-err" className="text-xs text-red-600 sm:max-w-xs lg:text-sm dark:text-red-400">
+              <span id="bc-bin-err" className="text-xs text-red-600 sm:w-0 sm:min-w-full lg:text-sm dark:text-red-400">
                 0 と 1 だけを 1〜8桁で入力してください（下は直前の値のまま）
               </span>
             )}
