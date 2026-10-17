@@ -122,15 +122,16 @@ function MockHome() {
                 )}
               </div>
               {confirmMode === m.mode && (
-                <div className="mt-3 rounded-xl bg-slate-100 p-3 text-sm dark:bg-slate-800">
-                  <p>
+                // 広い画面では文を左・ボタンを右の1行にして、押した「この形式で受ける」の近く（右端）にボタンを出す
+                <div className="mt-3 rounded-xl bg-slate-100 p-3 text-sm sm:flex sm:items-center sm:justify-between sm:gap-4 sm:py-2.5 sm:pl-4 dark:bg-slate-800">
+                  <p className="min-w-0">
                     {Math.min(n, m.count)}問・{m.minutes}分で始めます。{session ? '解答途中の模擬試験は破棄されます。' : ''}
                   </p>
-                  <div className="mt-2 flex gap-2">
-                    <button type="button" disabled={n === 0} onClick={() => start(m.mode)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white disabled:opacity-40">
+                  <div className="mt-2 flex gap-2 sm:mt-0 sm:shrink-0">
+                    <button type="button" disabled={n === 0} onClick={() => start(m.mode)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white disabled:opacity-40 sm:px-6">
                       開始する
                     </button>
-                    <button type="button" onClick={() => setConfirmMode(null)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
+                    <button type="button" onClick={() => setConfirmMode(null)} className="rounded-xl border border-slate-300 bg-white px-4 py-2 dark:border-slate-600 dark:bg-slate-900">
                       やめる
                     </button>
                   </div>
@@ -268,74 +269,121 @@ function MockRun() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* 上部の帯：残り時間・進み具合・一覧・終了。
-          スマホは2段（形式名・残り時間／問番号・一覧・終了）、広い画面では1行にまとめる */}
-      <div className="sticky top-14 z-30 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur sm:top-16 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 dark:border-slate-700 dark:bg-slate-900/95">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-x-4">
-          <span className="order-1 min-w-0 flex-1 truncate text-sm font-bold sm:flex-none sm:text-base">{def.label}</span>
-          <span
-            className={`order-2 flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-sm font-bold tabular-nums sm:order-4 sm:ml-auto sm:px-3 sm:text-base lg:text-lg ${lowTime ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' : 'bg-slate-100 dark:bg-slate-800'}`}
-            role="timer"
-            aria-label={`残り時間 ${formatRemain(remain)}`}
-          >
-            <Timer className="h-4 w-4 sm:h-5 sm:w-5" />
-            {formatRemain(remain)}
-          </span>
-          <span className="order-3 basis-full sm:hidden" aria-hidden />
-          <span className="order-4 flex items-baseline gap-2 sm:order-2">
-            <span className="text-sm tabular-nums sm:text-base">
-              問{session.current + 1} / {questions.length}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">（解答済 {answeredCount}）</span>
-          </span>
-          <span className="order-5 ml-auto flex items-center gap-2 sm:ml-0">
-            <button
-              type="button"
-              onClick={() => setPanel((p) => !p)}
-              aria-expanded={panel}
-              className="flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-sm sm:px-3 sm:py-1.5 dark:border-slate-600"
+    <>
+      {/* 終了確認のシート（fixed）は space-y の外に置く（space-y の下余白を受けて画面の下端から浮かないように） */}
+      <div className="space-y-4">
+        {/* 上部の帯：残り時間・進み具合・一覧・終了。
+            スマホは2段（形式名・残り時間／問番号・一覧・終了）、広い画面では1行にまとめる。
+            ヘッダーの真下に付け（main の上余白を打ち消す）、背景と下線は border-image で画面の左右の端まで伸ばす
+            （中身は本文と同じ幅のまま。border-image のはみ出しは描くだけで、ページの横スクロールにはならない） */}
+        <div
+          className="sticky top-14 z-30 -mx-4 -mt-5 px-4 py-2 backdrop-blur [--band-bg:color-mix(in_oklab,var(--color-white)_95%,transparent)] [--band-line:var(--color-slate-200)] sm:top-16 sm:-mx-6 sm:-mt-8 sm:px-6 lg:-mx-8 lg:px-8 dark:[--band-bg:color-mix(in_oklab,var(--color-slate-900)_95%,transparent)] dark:[--band-line:var(--color-slate-700)]"
+          style={{ borderImage: 'linear-gradient(to bottom, var(--band-bg) calc(100% - 1px), var(--band-line) 0) 0 fill / 0 / 0 100vmax' }}
+        >
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-x-4">
+            <span className="order-1 min-w-0 flex-1 truncate text-sm font-bold sm:flex-none sm:text-base">{def.label}</span>
+            <span
+              className={`order-2 flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-sm font-bold tabular-nums sm:order-4 sm:ml-auto sm:px-3 sm:text-base lg:text-lg ${lowTime ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' : 'bg-slate-100 dark:bg-slate-800'}`}
+              role="timer"
+              aria-label={`残り時間 ${formatRemain(remain)}`}
             >
-              <LayoutGrid className="h-4 w-4" />
-              問題一覧
+              <Timer className="h-4 w-4 sm:h-5 sm:w-5" />
+              {formatRemain(remain)}
+            </span>
+            <span className="order-3 basis-full sm:hidden" aria-hidden />
+            <span className="order-4 flex items-baseline gap-2 sm:order-2">
+              <span className="text-sm tabular-nums sm:text-base">
+                問{session.current + 1} / {questions.length}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">（解答済 {answeredCount}）</span>
+            </span>
+            <span className="order-5 ml-auto flex items-center gap-2 sm:ml-0">
+              <button
+                type="button"
+                onClick={() => setPanel((p) => !p)}
+                aria-expanded={panel}
+                className="flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-sm sm:px-3 sm:py-1.5 dark:border-slate-600"
+              >
+                <LayoutGrid className="h-4 w-4" />
+                問題一覧
+              </button>
+              <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-white sm:px-4 sm:py-1.5 dark:bg-slate-200 dark:text-slate-900">
+                終了
+              </button>
+            </span>
+          </div>
+        </div>
+
+        {panel && (
+          <section ref={panelRef} aria-label="問題一覧" className="scroll-mt-40 rounded-2xl border border-slate-200 bg-white p-3 sm:scroll-mt-36 sm:p-4 dark:border-slate-700 dark:bg-slate-900">
+            <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span>■ 解答済</span>
+              <span>□ 未解答</span>
+              <span>⚑ 見直し</span>
+            </p>
+            {/* 番号のタイル。広い画面では1行20個にして、タイルが横に間延びしないようにする */}
+            <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-20 lg:gap-2">
+              {questions.map((x, i) => {
+                const done = session.answers[x.id] !== undefined
+                const fl = session.flags.includes(x.id)
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-label={`問${i + 1}${done ? ' 解答済' : ' 未解答'}${fl ? ' 見直し' : ''}`}
+                    className={`relative h-10 rounded-lg border text-sm tabular-nums lg:h-11 ${
+                      i === session.current ? 'ring-2 ring-teal-600' : ''
+                    } ${done ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 dark:border-slate-600'}`}
+                  >
+                    {i + 1}
+                    {fl && <span className="absolute -top-1.5 -right-1 text-xs text-amber-600">⚑</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        <ExamQuestion
+          key={q.id}
+          q={q}
+          no={session.current + 1}
+          answer={answer}
+          onAnswer={(a) => {
+            const answers = { ...session.answers }
+            if (a === undefined) delete answers[q.id]
+            else answers[q.id] = a
+            update({ answers })
+          }}
+        />
+
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => go(session.current - 1)} disabled={session.current === 0} className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2.5 disabled:opacity-35 dark:border-slate-600">
+            <ChevronLeft className="h-5 w-5" />
+            前へ
+          </button>
+          <button
+            type="button"
+            onClick={() => update({ flags: flagged ? session.flags.filter((x) => x !== q.id) : [...session.flags, q.id] })}
+            aria-pressed={flagged}
+            className={`mx-auto flex items-center gap-1 rounded-xl border px-3 py-2.5 text-sm ${flagged ? 'border-amber-600 bg-amber-50 font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-200' : 'border-slate-300 dark:border-slate-600'}`}
+          >
+            <Flag className="h-4 w-4" />
+            {flagged ? '見直し中' : '見直す'}
+          </button>
+          {session.current + 1 < questions.length ? (
+            <button type="button" onClick={() => go(session.current + 1)} className="flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-2.5 font-bold text-white">
+              次へ
+              <ChevronRight className="h-5 w-5" />
             </button>
-            <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-white sm:px-4 sm:py-1.5 dark:bg-slate-200 dark:text-slate-900">
-              終了
+          ) : (
+            <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-xl bg-teal-700 px-3 py-2.5 font-bold text-white">
+              終了へ
             </button>
-          </span>
+          )}
         </div>
       </div>
-
-      {panel && (
-        <section ref={panelRef} aria-label="問題一覧" className="scroll-mt-40 rounded-2xl border border-slate-200 bg-white p-3 sm:scroll-mt-36 sm:p-4 dark:border-slate-700 dark:bg-slate-900">
-          <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-            <span>■ 解答済</span>
-            <span>□ 未解答</span>
-            <span>⚑ 見直し</span>
-          </p>
-          {/* 番号のタイル。広い画面では1行20個にして、タイルが横に間延びしないようにする */}
-          <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-20 lg:gap-2">
-            {questions.map((x, i) => {
-              const done = session.answers[x.id] !== undefined
-              const fl = session.flags.includes(x.id)
-              return (
-                <button
-                  key={x.id}
-                  type="button"
-                  onClick={() => go(i)}
-                  aria-label={`問${i + 1}${done ? ' 解答済' : ' 未解答'}${fl ? ' 見直し' : ''}`}
-                  className={`relative h-10 rounded-lg border text-sm tabular-nums lg:h-11 ${
-                    i === session.current ? 'ring-2 ring-teal-600' : ''
-                  } ${done ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 dark:border-slate-600'}`}
-                >
-                  {i + 1}
-                  {fl && <span className="absolute -top-1.5 -right-1 text-xs text-amber-600">⚑</span>}
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      )}
 
       {confirmEnd && (
         <section
@@ -363,46 +411,7 @@ function MockRun() {
           </div>
         </section>
       )}
-
-      <ExamQuestion
-        key={q.id}
-        q={q}
-        no={session.current + 1}
-        answer={answer}
-        onAnswer={(a) => {
-          const answers = { ...session.answers }
-          if (a === undefined) delete answers[q.id]
-          else answers[q.id] = a
-          update({ answers })
-        }}
-      />
-
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => go(session.current - 1)} disabled={session.current === 0} className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2.5 disabled:opacity-35 dark:border-slate-600">
-          <ChevronLeft className="h-5 w-5" />
-          前へ
-        </button>
-        <button
-          type="button"
-          onClick={() => update({ flags: flagged ? session.flags.filter((x) => x !== q.id) : [...session.flags, q.id] })}
-          aria-pressed={flagged}
-          className={`mx-auto flex items-center gap-1 rounded-xl border px-3 py-2.5 text-sm ${flagged ? 'border-amber-600 bg-amber-50 font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-200' : 'border-slate-300 dark:border-slate-600'}`}
-        >
-          <Flag className="h-4 w-4" />
-          {flagged ? '見直し中' : '見直す'}
-        </button>
-        {session.current + 1 < questions.length ? (
-          <button type="button" onClick={() => go(session.current + 1)} className="flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-2.5 font-bold text-white">
-            次へ
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        ) : (
-          <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-xl bg-teal-700 px-3 py-2.5 font-bold text-white">
-            終了へ
-          </button>
-        )}
-      </div>
-    </div>
+    </>
   )
 }
 

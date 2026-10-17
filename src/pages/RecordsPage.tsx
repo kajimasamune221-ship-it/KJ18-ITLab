@@ -202,18 +202,125 @@ function RateBar({ label, rate, value }: { label: string; rate: number; value: s
   )
 }
 
+/** 長い分野名は「・」で2行に分ける（左右で切れないように） */
+function radarLines(label: string): string[] {
+  const k = label.indexOf('・')
+  return label.length > 6 && k >= 0 ? [label.slice(0, k + 1), label.slice(k + 1)] : [label]
+}
+
+let measureCtx: CanvasRenderingContext2D | null | undefined
+
+/**
+ * 文字列の幅（px）。画面と同じフォントで測る（図の左右の余りを正しく見積もって、図を中央に置くため）。
+ * 測れない環境では見積もる（全角は 1 字 = fs、半角は 0.62 字ぶん）
+ */
+function textWidth(s: string, fs: number): number {
+  if (measureCtx === undefined) {
+    try {
+      measureCtx = document.createElement('canvas').getContext('2d')
+    } catch {
+      measureCtx = null
+    }
+  }
+  if (measureCtx) {
+    measureCtx.font = `${fs}px ${getComputedStyle(document.body).fontFamily}`
+    const w = measureCtx.measureText(s).width
+    if (w > 0) return w
+  }
+  let w = 0
+  for (const ch of s) w += ch.charCodeAt(0) < 0x2e80 ? 0.62 : 1
+  return w * fs
+}
+
+interface RadarGeom {
+  W: number
+  H: number
+  cx: number
+  cy: number
+  R: number
+  /** 頂点から分野名までの距離 */
+  gap: number
+  /** 分野名・値・目盛りの文字の大きさ、分野名の行の高さ */
+  fsLabel: number
+  fsValue: number
+  fsScale: number
+  lh: number
+  /** 実寸で描くか（スマホ）。false なら viewBox を枠の幅に合わせて拡大・縮小する（広い画面） */
+  actual: boolean
+}
+
+/** 上側の軸で分野名と値を持ち上げる量。値のベースラインが頂点より 6 上（100% の点の縁より上）に来るようにする */
+function radarLift(lh: number, gap: number): number {
+  return Math.max(0, lh + 6 - gap)
+}
+
+/** 広い画面の配置（viewBox 500×380 を枠の幅に合わせて拡大する。最大 2xl 幅） */
+const RADAR_WIDE: RadarGeom = { W: 500, H: 380, cx: 250, cy: 198, R: 128, gap: 18, fsLabel: 13, fsValue: 12, fsScale: 10.5, lh: 15, actual: false }
+
+/**
+ * 狭い枠（スマホ）の配置。500 幅の図をそのまま縮めると分野名が 8px ほどになって読めないので、
+ * 枠の幅で実寸に描き、文字は 12px 前後に保つ。分野名が左右にはみ出さない範囲で、いちばん大きい半径を選ぶ
+ * （左右で分野名の長さが違うので、中心は左右の余りが等しくなる位置にずらす）
+ */
+function compactRadar(width: number, labels: string[]): RadarGeom {
+  // タブレット程度の幅では、広い画面の図（13px）に近づける
+  const roomy = width >= 480
+  const fsLabel = roomy ? 13 : 12
+  const fsValue = roomy ? 12 : 11
+  const fsScale = roomy ? 10.5 : 10
+  const lh = roomy ? 15 : 14
+  const gap = roomy ? 14 : 10
+  const pad = 4
+  const n = labels.length
+  const ang = labels.map((_, i) => -Math.PI / 2 + (2 * Math.PI * i) / n)
+  const wid = labels.map((l) => Math.max(...radarLines(l).map((t) => textWidth(t, fsLabel)), textWidth('100%', fsValue)))
+  // 中心から右端・左端までの長さ（半径 R のとき）
+  const extent = (R: number) => {
+    let right = R
+    let left = R
+    ang.forEach((a, i) => {
+      const x = Math.cos(a) * (R + gap)
+      const anchor = Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end'
+      right = Math.max(right, x + (anchor === 'start' ? wid[i] : anchor === 'middle' ? wid[i] / 2 : 0))
+      left = Math.max(left, -x + (anchor === 'end' ? wid[i] : anchor === 'middle' ? wid[i] / 2 : 0))
+    })
+    return { right, left }
+  }
+  let R = Math.min(128, Math.floor(width / 2) - pad)
+  while (R > 40) {
+    const { right, left } = extent(R)
+    if (right + left <= width - pad * 2) break
+    R--
+  }
+  const { right, left } = extent(R)
+  const cx = pad + left + (width - pad * 2 - right - left) / 2
+  // 上下：いちばん上の分野名（その下に値）と、いちばん下の分野名＋値が収まる高さ。上端にはホバーの吹き出しの場所を空ける
+  let top = R
+  let bottom = R
+  ang.forEach((a, i) => {
+    const y = Math.sin(a) * (R + gap)
+    const lines = radarLines(labels[i]).length
+    const upper = y < -R * 0.5
+    const firstBaseline = upper ? y - (lines - 1) * lh - radarLift(lh, gap) : y
+    top = Math.max(top, -(firstBaseline - fsLabel))
+    bottom = Math.max(bottom, firstBaseline + lh * lines + 4)
+  })
+  const tip = 30
+  const cy = tip + top
+  return { W: width, H: Math.ceil(cy + bottom + pad), cx, cy, R, gap, fsLabel, fsValue, fsScale, lh, actual: true }
+}
+
 /**
  * レーダーチャート（単一系列なので凡例なし）。目盛りは 25% 刻みの細い線、
  * 値は 2px の線と薄い塗り、頂点に 8px の点（surface の縁取り）。解答 0 の軸は「—」。
- * 広い画面では図を大きくして（最大 2xl 幅）、分野名を読みやすくする
+ * 広い画面では図を大きくして（最大 2xl 幅）、分野名を読みやすくする。
+ * 狭い枠では実寸で描き、文字が小さくなりすぎないようにする（compactRadar）
  */
 function Radar({ stats }: { stats: Stat[] }) {
   const [hover, setHover] = useState<number | null>(null)
-  const W = 500
-  const H = 380
-  const cx = W / 2
-  const cy = H / 2 + 8
-  const R = 128
+  const [box, boxW] = useBoxWidth(RADAR_WIDE.W)
+  const g = boxW < 600 ? compactRadar(boxW, stats.map((s) => s.label)) : RADAR_WIDE
+  const { W, H, cx, cy, R, gap, fsLabel, fsValue, fsScale, lh } = g
   const n = stats.length
   const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n
   const pt = (i: number, r: number) => [cx + Math.cos(angle(i)) * r, cy + Math.sin(angle(i)) * r] as const
@@ -227,64 +334,71 @@ function Radar({ stats }: { stats: Stat[] }) {
     return [cx + Math.cos(scaleAngle) * d, cy + Math.sin(scaleAngle) * d] as const
   }
 
+  // 吹き出しは図の上端の中央（狭い枠では中心がずれるので、左右にはみ出さない位置に寄せる）
+  const tipX = Math.min(Math.max(cx, 97), W - 97)
+
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="mx-auto mt-2 block h-auto w-full max-w-md sm:max-w-lg lg:max-w-xl 2xl:max-w-2xl"
-      role="img"
-      aria-label="大分類ごとの正答率のレーダーチャート（数値は下の表）"
-    >
-      {[0.25, 0.5, 0.75, 1].map((f) => (
-        <polygon key={f} points={stats.map((_, i) => pt(i, R * f).join(',')).join(' ')} fill="none" stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
-      ))}
-      {stats.map((_, i) => {
-        const [x, y] = pt(i, R)
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
-      })}
-      {[0.5, 1].map((f) => {
-        const [x, y] = scalePt(f)
-        return (
-          <text key={f} x={x} y={y} textAnchor="middle" fontSize={10.5} fill="var(--fig-muted)">
-            {f * 100}%
-          </text>
-        )
-      })}
-      <polygon points={poly} fill="var(--fig-accent)" fillOpacity={0.12} stroke="var(--fig-accent)" strokeWidth={2} strokeLinejoin="round" />
-      {stats.map((s, i) => {
-        const [x, y] = pt(i, R * rate(s))
-        const [lx, ly0] = pt(i, R + 18)
-        const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'
-        // 長い分野名は「・」で2行に分ける（左右で切れないように）
-        const lines = s.label.length > 6 && s.label.includes('・') ? [s.label.slice(0, s.label.indexOf('・') + 1), s.label.slice(s.label.indexOf('・') + 1)] : [s.label]
-        const lh = 15
-        const ly = ly0 + (ly0 < cy - R * 0.5 ? -(lines.length - 1) * lh : 0)
-        return (
-          <g key={s.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}>
-            <circle cx={x} cy={y} r={14} fill="transparent" />
-            <circle cx={x} cy={y} r={4.5} fill="var(--fig-accent)" stroke="var(--fig-bg)" strokeWidth={2} />
-            <text x={lx} y={ly} textAnchor={anchor} fontSize={13} fill="var(--fig-fg)">
-              {lines.map((t, j) => (
-                <tspan key={j} x={lx} dy={j === 0 ? 0 : lh}>
-                  {t}
-                </tspan>
-              ))}
+    <div ref={box} className="mt-2">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width={g.actual ? W : undefined}
+        height={g.actual ? H : undefined}
+        className={`mx-auto block h-auto w-full ${g.actual ? '' : 'max-w-md sm:max-w-lg lg:max-w-xl 2xl:max-w-2xl'}`}
+        role="img"
+        aria-label="大分類ごとの正答率のレーダーチャート（数値は下の表）"
+      >
+        {[0.25, 0.5, 0.75, 1].map((f) => (
+          <polygon key={f} points={stats.map((_, i) => pt(i, R * f).join(',')).join(' ')} fill="none" stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
+        ))}
+        {stats.map((_, i) => {
+          const [x, y] = pt(i, R)
+          return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
+        })}
+        {[0.5, 1].map((f) => {
+          const [x, y] = scalePt(f)
+          return (
+            <text key={f} x={x} y={y} textAnchor="middle" fontSize={fsScale} fill="var(--fig-muted)">
+              {f * 100}%
             </text>
-            <text x={lx} y={ly + lh * lines.length} textAnchor={anchor} fontSize={12} fill="var(--fig-muted)">
-              {s.answered ? `${Math.round(rate(s) * 100)}%` : '—'}
+          )
+        })}
+        <polygon points={poly} fill="var(--fig-accent)" fillOpacity={0.12} stroke="var(--fig-accent)" strokeWidth={2} strokeLinejoin="round" />
+        {stats.map((s, i) => {
+          const [x, y] = pt(i, R * rate(s))
+          const [lx, ly0] = pt(i, R + gap)
+          const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'
+          const lines = radarLines(s.label)
+          // 上側の軸は、値の文字が外側の目盛りの頂点（と 100% の点）に重ならない高さまで、分野名ごと持ち上げる
+          const upper = ly0 < cy - R * 0.5
+          const ly = ly0 + (upper ? -(lines.length - 1) * lh - radarLift(lh, gap) : 0)
+          return (
+            <g key={s.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}>
+              <circle cx={x} cy={y} r={14} fill="transparent" />
+              <circle cx={x} cy={y} r={4.5} fill="var(--fig-accent)" stroke="var(--fig-bg)" strokeWidth={2} />
+              <text x={lx} y={ly} textAnchor={anchor} fontSize={fsLabel} fill="var(--fig-fg)">
+                {lines.map((t, j) => (
+                  <tspan key={j} x={lx} dy={j === 0 ? 0 : lh}>
+                    {t}
+                  </tspan>
+                ))}
+              </text>
+              <text x={lx} y={ly + lh * lines.length} textAnchor={anchor} fontSize={fsValue} fill="var(--fig-muted)">
+                {s.answered ? `${Math.round(rate(s) * 100)}%` : '—'}
+              </text>
+              <title>{`${s.label}：${s.answered ? `${Math.round(rate(s) * 100)}%（${s.correct}/${s.answered}問）` : 'まだ解いていない'}`}</title>
+            </g>
+          )
+        })}
+        {hover !== null && stats[hover] && (
+          <g pointerEvents="none">
+            <rect x={tipX - 95} y={4} width={190} height={24} rx={6} fill="var(--fig-panel)" stroke="var(--fig-line)" />
+            <text x={tipX} y={20} textAnchor="middle" fontSize={12} fill="var(--fig-fg)">
+              {stats[hover].label} {stats[hover].answered ? `${stats[hover].correct}/${stats[hover].answered}問` : '未解答'}
             </text>
-            <title>{`${s.label}：${s.answered ? `${Math.round(rate(s) * 100)}%（${s.correct}/${s.answered}問）` : 'まだ解いていない'}`}</title>
           </g>
-        )
-      })}
-      {hover !== null && stats[hover] && (
-        <g pointerEvents="none">
-          <rect x={cx - 95} y={4} width={190} height={24} rx={6} fill="var(--fig-panel)" stroke="var(--fig-line)" />
-          <text x={cx} y={20} textAnchor="middle" fontSize={12} fill="var(--fig-fg)">
-            {stats[hover].label} {stats[hover].answered ? `${stats[hover].correct}/${stats[hover].answered}問` : '未解答'}
-          </text>
-        </g>
-      )}
-    </svg>
+        )}
+      </svg>
+    </div>
   )
 }
 

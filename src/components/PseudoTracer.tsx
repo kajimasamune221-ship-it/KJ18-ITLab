@@ -88,6 +88,10 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
 
   const frames = finished ? trace.steps[total - 1]?.frames ?? [] : step?.frames ?? []
   const output = finished ? trace.result?.output ?? step?.output ?? [] : step?.output ?? []
+  /** 注記（「fact を呼び出し」など）が出る実行か。出るなら1行ぶんの場所を空けておき、手を進めても変数の表が上下に動かないようにする */
+  const hasNotes = useMemo(() => trace.steps.some((s) => s.note), [trace])
+  const note = step?.note && !finished ? step.note : null
+  const counter = finished ? '実行終了' : `${idx + 1} / ${total} 手目`
 
   return (
     <div className="space-y-3">
@@ -170,16 +174,21 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
           aria-valuetext={finished ? '実行終了' : `${idx + 1} 手目`}
           className="mx-2 hidden h-2 min-w-0 flex-1 cursor-pointer accent-teal-700 disabled:opacity-35 sm:block dark:accent-teal-400"
         />
-        <span className="ml-auto text-sm text-slate-500 tabular-nums sm:ml-0 sm:w-28 sm:text-right dark:text-slate-400">
-          {finished ? '実行終了' : `${idx + 1} / ${total} 手目`}
-        </span>
+        {/* 広い画面では、つまみの右に何手目かを出す */}
+        <span className="hidden text-sm text-slate-500 tabular-nums sm:block sm:w-28 sm:text-right dark:text-slate-400">{counter}</span>
       </div>
 
-      {step?.note && !finished && <p className="text-sm text-amber-700 dark:text-amber-300">{step.note}</p>}
+      {/* 注記（「fact を呼び出し」など）の行。出ない手でも1行ぶんの高さを取っておき、手を進めても変数の表が上下に動かないようにする。
+          スマホでは何手目かもこの行の右端に出す（ボタンの行に置くと「10 / 12 手目」から折り返して、表が下にずれるため） */}
+      <div className={`flex min-h-5 items-baseline gap-3 text-sm ${hasNotes ? '' : 'sm:hidden'}`}>
+        <p className="min-w-0 flex-1 text-amber-700 dark:text-amber-300">{note}</p>
+        <span className="shrink-0 text-slate-500 tabular-nums sm:hidden dark:text-slate-400">{counter}</span>
+      </div>
 
       <section aria-label="変数の値" className="space-y-2">
         {frames.map((f, fi) => (fi === 0 && f.vars.length === 0 && frames.length > 1 ? null : (
-          <div key={fi} className={`rounded-xl border ${fi === frames.length - 1 ? 'border-teal-600' : 'border-slate-200 dark:border-slate-700'} bg-white dark:bg-slate-900`}>
+          // overflow-hidden：変化した行の背景色が角丸の外にはみ出さないように
+          <div key={fi} className={`overflow-hidden rounded-xl border ${fi === frames.length - 1 ? 'border-teal-600' : 'border-slate-200 dark:border-slate-700'} bg-white dark:bg-slate-900`}>
             <p className="border-b border-slate-200 px-3 py-1.5 font-mono text-xs font-bold dark:border-slate-700">
               {fi === 0 ? '大域' : f.name}
               {fi === frames.length - 1 && fi > 0 && <span className="ml-2 font-sans font-normal text-teal-700 dark:text-teal-300">実行中</span>}
@@ -196,10 +205,12 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
                     const prevCells = isChanged ? arrayCells(prevValues.get(key)) : null
                     return (
                       <tr key={v.name} className={isChanged ? 'bg-amber-50 dark:bg-amber-950' : ''}>
-                        {/* 広い画面では名前・型の列を固定幅にして、値が名前から遠く離れないようにする */}
-                        <th className="w-1/4 px-3 py-1 text-left font-mono font-bold sm:w-36 lg:py-1.5">{v.name}</th>
+                        {/* 広い画面では名前・型の列を固定幅にして、値が名前から遠く離れないようにする。
+                            スマホでは名前の列を細めにして、値の列に「{3, 5, 8, 1, 4} ← 変化」が1行で収まるようにする。
+                            値は「, 」の後ろで折り返す（収まらない長い語だけ途中で折る。数字を桁の途中で割らない） */}
+                        <th className="w-1/5 px-3 py-1 text-left font-mono font-bold sm:w-36 lg:py-1.5">{v.name}</th>
                         <td className="w-1/4 px-1 py-1 text-xs text-slate-500 sm:w-36 lg:text-sm dark:text-slate-400">{v.type}</td>
-                        <td className="px-3 py-1 font-mono break-all lg:py-1.5">
+                        <td className="px-2 py-1 font-mono wrap-anywhere sm:px-3 lg:py-1.5">
                           {cells ? (
                             <>
                               <span className="sm:sr-only">{v.value}</span>
@@ -225,7 +236,10 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
                           ) : (
                             v.value
                           )}
-                          {isChanged && <span className="ml-1 text-[11px] font-sans text-amber-700 sm:ml-2 sm:align-top lg:text-xs dark:text-amber-300">← 変化</span>}
+                          {/* この印は折り返さない（「←」と「変化」が別の行に分かれない） */}
+                          {isChanged && (
+                            <span className={`ml-1 font-sans text-[11px] whitespace-nowrap text-amber-700 sm:ml-2 lg:text-xs dark:text-amber-300 ${cells ? 'sm:align-top' : ''}`}>← 変化</span>
+                          )}
                         </td>
                       </tr>
                     )
