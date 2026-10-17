@@ -81,30 +81,36 @@ export default function LessonPage() {
           <ClipboardList className="h-5 w-5 text-teal-700 dark:text-teal-300" />
           このレッスンの問題
         </h2>
-        <div className="space-y-3 sm:flex sm:flex-wrap sm:items-stretch sm:gap-3 sm:space-y-0">
+        {/* スマホ：小テストのボタン（幅いっぱい）の下にレベル別のタイル3つ。
+            sm 以上：ボタンとタイル3つの計4つを1行に並べ、枠の幅いっぱいを等分する（タイルの入れ物は sm:contents で外す。
+            等分になるよう、ボタンにも透明の枠線を付けて左右の余白と枠線をタイルと揃える）。
+            文字は折り返さない幅を最小幅にするので、狭くなったら（文字を大きくしたときなど）行ごと折り返して、その行いっぱいに広がる */}
+        <div className="space-y-3 sm:flex sm:flex-wrap sm:gap-3 sm:space-y-0">
           <Link
             to={`/quiz/lesson/${lesson.id}`}
-            className="flex items-center justify-center rounded-xl bg-teal-700 px-4 py-3 text-center font-bold text-white hover:bg-teal-800 sm:px-8"
+            className="flex items-center justify-center rounded-xl border border-transparent bg-teal-700 px-4 py-3 text-center font-bold text-white hover:bg-teal-800 sm:flex-1 sm:px-3 sm:whitespace-nowrap lg:text-lg"
           >
             小テスト（{lesson.quizIds.length}問）
           </Link>
-          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:contents">
             {LEVELS.map((lv) => {
               const n = practiceQuestions(lesson.ref.chubunrui, lesson.ref.shobunrui, lv).length
               return n > 0 ? (
                 <Link
                   key={lv}
                   to={`/quiz/practice/${lesson.id}?level=${lv}`}
-                  className="rounded-xl border border-slate-300 px-2 py-2 text-center text-sm hover:border-teal-500 sm:min-w-36 sm:px-4 dark:border-slate-600"
+                  className="flex flex-col justify-center rounded-xl border border-slate-300 px-2 py-2 text-center text-sm hover:border-teal-500 sm:flex-1 sm:px-3 sm:whitespace-nowrap lg:py-2.5 lg:text-base dark:border-slate-600"
                 >
                   <span className="block font-bold">{LEVEL_LABEL[lv]}</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">演習 {n}問</span>
+                  <span className="text-xs text-slate-500 lg:text-sm dark:text-slate-400">演習 {n}問</span>
                 </Link>
               ) : (
-                <span key={lv} className="rounded-xl border border-dashed border-slate-200 px-2 py-2 text-center text-xs text-slate-500 sm:min-w-36 sm:px-4 dark:border-slate-700 dark:text-slate-400">
-                  {LEVEL_LABEL[lv]}
-                  <br />
-                  準備中
+                <span
+                  key={lv}
+                  className="flex flex-col justify-center rounded-xl border border-dashed border-slate-200 px-2 py-2 text-center text-xs text-slate-500 sm:flex-1 sm:px-3 sm:whitespace-nowrap lg:py-2.5 lg:text-sm dark:border-slate-700 dark:text-slate-400"
+                >
+                  <span className="block">{LEVEL_LABEL[lv]}</span>
+                  <span>準備中</span>
                 </span>
               )
             })}

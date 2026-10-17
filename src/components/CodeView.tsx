@@ -31,7 +31,7 @@ export default function CodeView({ code, current, errorLine }: { code: string; c
           <li
             key={i}
             data-current={isCur}
-            className={`flex whitespace-pre ${isErr ? 'bg-red-100 dark:bg-red-950' : isCur ? 'bg-amber-100 dark:bg-amber-900/60' : ''}`}
+            className={`flex items-baseline whitespace-pre ${isErr ? 'bg-red-100 dark:bg-red-950' : isCur ? 'bg-amber-100 dark:bg-amber-900/60' : ''}`}
           >
             <span className="w-9 shrink-0 pr-2 text-right text-slate-500 dark:text-slate-400 select-none">{no}</span>
             <span className={`w-4 shrink-0 select-none ${isCur ? 'text-amber-700 dark:text-amber-300' : 'text-transparent'}`} aria-hidden>
@@ -46,12 +46,15 @@ export default function CodeView({ code, current, errorLine }: { code: string; c
   )
 }
 
-/** 【a】を枠付きで表示する */
+/**
+ * 【a】を枠付きで表示する。枠の高さは leading-none（文字1つ分）＋上下の余白と枠線にして、
+ * 行の高さ（leading-6・lg:leading-7）の中に収める（空欄のある行だけ高くならないように）
+ */
 function renderBlanks(text: string) {
   const parts = text.split(/(【[^】]+】)/)
   return parts.map((p, i) =>
     /^【[^】]+】$/.test(p) ? (
-      <span key={i} className="mx-0.5 inline-block min-w-8 rounded border-2 border-teal-600 bg-white px-1 text-center font-bold text-teal-800 dark:bg-slate-900 dark:text-teal-300">
+      <span key={i} className="mx-0.5 inline-block min-w-8 rounded border-2 border-teal-600 bg-white px-1 py-0.5 text-center leading-none font-bold text-teal-800 dark:bg-slate-900 dark:text-teal-300">
         {p.slice(1, -1)}
       </span>
     ) : (

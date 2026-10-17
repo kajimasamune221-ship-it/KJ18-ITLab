@@ -58,6 +58,7 @@ function renderBlock(block: string): ReactNode {
     const hasHeader = rows.length >= 2 && rows[1].every((c) => /^:?-{2,}:?$/.test(c))
     const head = hasHeader ? rows[0] : null
     const body = hasHeader ? rows.slice(2) : rows
+    const wrap = cellWrapClasses(hasHeader ? [rows[0], ...body] : body)
     // スマホでは幅いっぱい。広い画面では列が広がりすぎて値が離れないよう、中身に合わせた幅にする
     // （小さな表が小さくなりすぎないよう最小幅は持たせ、長い文の表は幅いっぱいまで広がって折り返す）
     return (
@@ -67,7 +68,7 @@ function renderBlock(block: string): ReactNode {
             <thead>
               <tr>
                 {head.map((c, i) => (
-                  <th key={i} className="border border-slate-300 bg-slate-100 px-2 py-1 text-left font-semibold sm:px-3 sm:py-1.5 dark:border-slate-600 dark:bg-slate-800">
+                  <th key={i} className={`border border-slate-300 bg-slate-100 px-2 py-1 text-left font-semibold sm:px-3 sm:py-1.5 dark:border-slate-600 dark:bg-slate-800 ${wrap(i)}`}>
                     {inline(c)}
                   </th>
                 ))}
@@ -78,7 +79,7 @@ function renderBlock(block: string): ReactNode {
             {body.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (
-                  <td key={j} className="border border-slate-300 px-2 py-1 align-top sm:px-3 sm:py-1.5 dark:border-slate-600">
+                  <td key={j} className={`border border-slate-300 px-2 py-1 align-top sm:px-3 sm:py-1.5 dark:border-slate-600 ${wrap(j)}`}>
                     {inline(c)}
                   </td>
                 ))}
@@ -99,6 +100,24 @@ function renderBlock(block: string): ReactNode {
       ))}
     </p>
   )
+}
+
+/**
+ * 表の列ごとの折り返し方。日本語は1文字ごとに折り返せるので、ふつうの表では短い見出しの列が
+ * 「組／織」のように1〜2文字ずつ次の行に落ちたり、スマホで1文字幅に潰れたりする。そこで
+ * - 1列目（見出しの列）と、どのセルも4文字以下の列：どの幅でも文節で折り返す（word-break: auto-phrase。lang="ja" の Chromium で効く）
+ * - md 以上：ほかの列も文節で折り返す。1列目がどれも12文字以下なら、1列目は折り返さない
+ * - どの幅でも text-wrap: pretty（最後の行に1〜2文字だけ残りにくくする）
+ * スマホで全部の列を文節で折り返さないのは、列の最小幅が広がって表の中に横スクロールが出るため（全レッスンの表で確かめた）
+ */
+function cellWrapClasses(rows: string[][]): (col: number) => string {
+  const len = (c: string) => [...c.replace(/\*\*|`/g, '')].length
+  const maxLen: number[] = []
+  for (const r of rows) r.forEach((c, j) => (maxLen[j] = Math.max(maxLen[j] ?? 0, len(c))))
+  return (j) => {
+    if (j === 0) return `text-pretty [word-break:auto-phrase] ${maxLen[0] <= 12 ? 'md:whitespace-nowrap' : ''}`
+    return maxLen[j] <= 4 ? 'text-pretty [word-break:auto-phrase]' : 'text-pretty md:[word-break:auto-phrase]'
+  }
 }
 
 /** **太字** と `コード` */
