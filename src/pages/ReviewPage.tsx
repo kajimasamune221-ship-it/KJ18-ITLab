@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { QUESTIONS, getQuestion } from '../lib/data'
 import { REVIEW_INTERVALS_DAYS, dayKey, dueReviewIds, getAnswerLog, getReviewQueue } from '../lib/storage'
+import { stemSummary } from '../lib/text'
 
 /** 復習：間隔反復（1日→3日→7日→14日）の予定と、苦手な問題 */
 export default function ReviewPage() {
@@ -75,7 +76,7 @@ export default function ReviewPage() {
               {weak.slice(0, 20).map((q) => (
                 <li key={q.id} className="rounded-lg bg-white px-3 py-2 sm:px-4 dark:bg-slate-900">
                   {/* 余白（padding）に2行目がはみ出さないよう、1行に切るのは中の文字だけにする */}
-                  <span className="line-clamp-1">{getQuestion(q.id)?.stem.replace(/\*\*|`/g, '')}</span>
+                  <span className="line-clamp-1">{stemSummary(getQuestion(q.id)?.stem ?? '')}</span>
                 </li>
               ))}
             </ul>

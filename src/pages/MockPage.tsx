@@ -23,6 +23,7 @@ import FigureView from '../components/FigureView'
 import QuestionCard from '../components/QuestionCard'
 import { CONTAINER } from '../components/Layout'
 import NotFoundPage from './NotFoundPage'
+import { stemSummary } from '../lib/text'
 
 /** /mock・/mock/run・/mock/result/:id をまとめて受け持つ */
 export default function MockPage() {
@@ -567,7 +568,7 @@ function MockResultView({ id }: { id: string }) {
                   )}
                   <span className="w-10 shrink-0 text-slate-500 dark:text-slate-400">問{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2">{q.stem.replace(/\*\*|`/g, '')}</span>
+                    <span className="line-clamp-2">{stemSummary(q.stem)}</span>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
                       {chu?.name}
                       {a === undefined && '・未解答'}

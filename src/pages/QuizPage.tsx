@@ -6,6 +6,7 @@ import { dueReviewIds, getAnswerLog, markLessonDone, recordAnswer } from '../lib
 import { LEVEL_LABEL, type Level, type Question } from '../lib/types'
 import QuestionCard from '../components/QuestionCard'
 import NotFoundPage from './NotFoundPage'
+import { stemSummary } from '../lib/text'
 
 interface QuizSet {
   title: string
@@ -97,7 +98,7 @@ export default function QuizPage() {
                 <XCircle aria-label="不正解" className="h-5 w-5 shrink-0 text-red-600" />
               )}
               <span className="text-slate-500 dark:text-slate-400">問{i + 1}</span>
-              <span className="line-clamp-2 flex-1">{x.stem.replace(/\*\*|`/g, '')}</span>
+              <span className="line-clamp-2 flex-1">{stemSummary(x.stem)}</span>
             </li>
           ))}
         </ol>
