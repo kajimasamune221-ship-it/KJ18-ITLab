@@ -21,9 +21,13 @@ const COL = [
   { x: 612, w: 96 },
 ] as const
 const BH = 64 // 箱の高さ
-const SY = 38 // 送信者の行
-const R1 = 202 // 受信者の上の行（署名からハッシュ値A）
-const R2 = 314 // 受信者の下の行（本文からハッシュ値B）
+// 縦の間隔は詰めて横長に近づける（広い画面では図が画面の高さで縮むので、その分だけ大きく表示される）
+const SY = 36 // 送信者の行
+const R1 = 186 // 受信者の上の行（署名からハッシュ値A）
+const R2 = 290 // 受信者の下の行（本文からハッシュ値B）
+const RECV_Y = 164 // 受信者の枠の上端
+const NOTE_Y = R2 + BH + 26 // ポイントの枠の上端
+const H = NOTE_Y + 62 // 図の高さ
 
 const HASH = '3f9a…c2e1'
 const SIG = 'x7Kq…9eZ'
@@ -211,9 +215,9 @@ export default function DigitalSignature({ step }: FigureProps) {
   const note = NOTES[Math.min(Math.max(step, 0), NOTES.length - 1)]
 
   return (
-    <Svg w={720} h={466} title="デジタル署名：送信者は本文のハッシュ値を自分の秘密鍵で暗号化して署名を作り、受信者は送信者の公開鍵で復号したハッシュ値と本文のハッシュ値を比べる">
+    <Svg w={720} h={H} title="デジタル署名：送信者は本文のハッシュ値を自分の秘密鍵で暗号化して署名を作り、受信者は送信者の公開鍵で復号したハッシュ値と本文のハッシュ値を比べる">
       {/* ===== 送信者 ===== */}
-      <rect x={6} y={14} width={708} height={108} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
+      <rect x={6} y={14} width={708} height={SY + BH + 16 - 14} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
       <Tab y={14}>送信者（Aさん）</Tab>
 
       <DocBox x={COL[0].x} y={SY} active={step === 0 || step === 2} />
@@ -230,16 +234,16 @@ export default function DigitalSignature({ step }: FigureProps) {
       <motion.g initial={false} animate={{ opacity: sent ? 1 : 0 }} transition={{ duration: 0.4 }}>
         <line x1={cx(0)} y1={SY + BH} x2={cx(0)} y2={R2 - 2} stroke={step === 2 ? C.accent : C.line} strokeWidth={step === 2 ? 3 : 1.8} strokeDasharray="7 5" markerEnd={step === 2 ? 'url(#arrow-accent)' : 'url(#arrow)'} />
         <line x1={cx(4)} y1={SY + BH} x2={cx(4)} y2={R1 - 2} stroke={step === 2 ? C.accent : C.line} strokeWidth={step === 2 ? 3 : 1.8} strokeDasharray="7 5" markerEnd={step === 2 ? 'url(#arrow-accent)' : 'url(#arrow)'} />
-        <Label x={360} y={155} size={12} weight={700} color={step === 2 ? C.accent : C.muted}>
+        <Label x={360} y={(SY + BH + RECV_Y) / 2 + 12} size={12} weight={700} color={step === 2 ? C.accent : C.muted}>
           インターネットで送る：本文 ＋ デジタル署名
         </Label>
       </motion.g>
 
       {/* ===== 受信者 ===== */}
-      <rect x={6} y={178} width={708} height={216} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
-      <Tab y={178}>受信者（Bさん）</Tab>
+      <rect x={6} y={RECV_Y} width={708} height={R2 + BH + 16 - RECV_Y} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
+      <Tab y={RECV_Y}>受信者（Bさん）</Tab>
       <motion.g initial={false} animate={{ opacity: sent ? 0 : 1 }} transition={{ duration: 0.3 }}>
-        <Label x={360} y={294} size={12} color={C.muted}>
+        <Label x={360} y={(RECV_Y + R2 + BH + 16) / 2 + 4} size={12} color={C.muted}>
           （まだ何も届いていない）
         </Label>
       </motion.g>
@@ -259,8 +263,8 @@ export default function DigitalSignature({ step }: FigureProps) {
       {/* 比べる */}
       <motion.g initial={false} animate={{ opacity: verify ? 1 : 0 }} transition={{ duration: 0.4 }}>
         <line x1={cx(2)} y1={R1 + BH} x2={cx(2)} y2={R2} stroke={done ? C.ok : C.accent} strokeWidth={2} />
-        <rect x={288} y={278} width={160} height={24} rx={12} fill={done ? C.okSoft : C.bg} stroke={done ? C.ok : C.accent} strokeWidth={2} />
-        <Label x={368} y={294.5} size={12} weight={700} color={done ? C.ok : C.accent}>
+        <rect x={288} y={(R1 + BH + R2) / 2 - 12} width={160} height={24} rx={12} fill={done ? C.okSoft : C.bg} stroke={done ? C.ok : C.accent} strokeWidth={2} />
+        <Label x={368} y={(R1 + BH + R2) / 2 + 4.5} size={12} weight={700} color={done ? C.ok : C.accent}>
           {done ? '✓ 一致（A ＝ B）' : 'A と B を比べる'}
         </Label>
       </motion.g>
@@ -275,11 +279,11 @@ export default function DigitalSignature({ step }: FigureProps) {
 
       {/* ===== ポイント ===== */}
       <motion.g key={step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
-        <rect x={6} y={404} width={708} height={56} rx={10} fill={note.tone ? C[`${note.tone}Soft` as const] : C.panel} stroke={note.tone ? C[note.tone] : C.line} strokeWidth={note.tone ? 2 : 1} />
-        <Label x={20} y={426} size={12} anchor="start" weight={note.tone ? 700 : 400} color={C.fg}>
+        <rect x={6} y={NOTE_Y} width={708} height={56} rx={10} fill={note.tone ? C[`${note.tone}Soft` as const] : C.panel} stroke={note.tone ? C[note.tone] : C.line} strokeWidth={note.tone ? 2 : 1} />
+        <Label x={20} y={NOTE_Y + 22} size={12} anchor="start" weight={note.tone ? 700 : 400} color={C.fg}>
           {note.lines[0]}
         </Label>
-        <Label x={20} y={448} size={12} anchor="start" weight={note.tone ? 700 : 400} color={C.fg}>
+        <Label x={20} y={NOTE_Y + 44} size={12} anchor="start" weight={note.tone ? 700 : 400} color={C.fg}>
           {note.lines[1]}
         </Label>
       </motion.g>

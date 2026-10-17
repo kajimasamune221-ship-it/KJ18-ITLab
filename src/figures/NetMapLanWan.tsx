@@ -32,7 +32,7 @@ export default function NetMapLanWan({ step }: FigureProps) {
 
   return (
     <div>
-      <Svg w={720} h={360} title="家庭LAN・学校LANがISPを経由してインターネットにつながり、離れた学校どうしはWANで結ばれる">
+      <Svg w={720} h={340} title="家庭LAN・学校LANがISPを経由してインターネットにつながり、離れた学校どうしはWANで結ばれる">
         {/* インターネット */}
         <g {...click('internet')}>
           <motion.ellipse cx={600} cy={120} rx={108} ry={80} fill={on('internet') ? C.accentSoft : C.panel} stroke={on('internet') ? C.accent : C.line} animate={{ strokeWidth: on('internet') ? 3 : 1.5 }} />
@@ -94,9 +94,10 @@ export default function NetMapLanWan({ step }: FigureProps) {
           <Box x={630} y={262} w={60} h={30} label="ルータ" fontSize={12} />
         </g>
       </Svg>
-      <p className="mt-1 text-center text-sm font-bold text-teal-800 dark:text-teal-300">
+      {/* 図の文字は広い画面で拡大されるので、図の下の説明も lg 以上で一回り大きくする */}
+      <p className="mt-1 text-center text-sm font-bold text-teal-800 lg:mt-2 lg:text-base dark:text-teal-300">
         {PART_NOTE[focus]}
-        <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">（図の各部分をタップすると強調できます）</span>
+        <span className="block text-xs font-normal text-slate-500 sm:ml-2 sm:inline lg:text-sm dark:text-slate-400">（図の各部分をタップすると強調できます）</span>
       </p>
     </div>
   )

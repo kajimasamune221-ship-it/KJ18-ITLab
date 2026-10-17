@@ -22,7 +22,9 @@ const INP = { x: 250, y: 162, w: 210, h: 72 }
 const FAQ = { x: 540, y: 12, w: 76, h: 56 }
 const SECRET = { x: 628, y: 12, w: 76, h: 56 }
 const AI = { x: 540, y: 112, w: 164, h: 80 }
-const RES = { x: 16, y: 300, w: 688, h: 152 }
+// 下の段は行の間隔を詰めて図を横長に近づける（広い画面では図が画面の高さで縮むので、その分だけ大きく表示される）
+const RES = { x: 16, y: 292, w: 688, h: 134 }
+const H = RES.y + RES.h + 12 // 図の高さ
 
 /** 回答がチャット画面へ戻る経路 */
 const ROUTE_Y = 270
@@ -350,7 +352,7 @@ function Result({ step }: { step: number }) {
             対策：3つの盾を重ねて守る（1つが破られても、ほかで止める）
           </Label>
           {DEFENSES.map((d, i) => {
-            const y = RES.y + 62 + i * 34
+            const y = RES.y + 52 + i * 31
             return (
               <g key={d.title}>
                 <Shield x={RES.x + 34} y={y - 4} n={i + 1} />
@@ -373,11 +375,11 @@ function Result({ step }: { step: number }) {
     <g>
       <rect x={RES.x} y={RES.y} width={RES.w} height={RES.h} rx={10} fill={C[`${r.tone}Soft` as const]} stroke={color} strokeWidth={2} />
       <Fade k={`res-${step}`}>
-        <Label x={RES.x + 18} y={RES.y + 30} size={14} anchor="start" weight={700} color={color}>
+        <Label x={RES.x + 18} y={RES.y + 28} size={14} anchor="start" weight={700} color={color}>
           {r.title}
         </Label>
         {r.lines.map((t, i) => (
-          <Label key={t} x={RES.x + 18} y={RES.y + 64 + i * 28} size={13} anchor="start">
+          <Label key={t} x={RES.x + 18} y={RES.y + 58 + i * 26} size={13} anchor="start">
             {t}
           </Label>
         ))}
@@ -408,7 +410,7 @@ export default function PromptInjection({ step }: FigureProps) {
   return (
     <Svg
       w={720}
-      h={464}
+      h={H}
       title="プロンプトインジェクション：アプリが開発者の指示と利用者の入力をつないで生成AIに渡すため、入力に書かれた命令にAIが従い、機密情報が漏れる。入力と指示の区別・出力の検査・権限の最小化で防ぐ"
     >
       <Chat step={s} />

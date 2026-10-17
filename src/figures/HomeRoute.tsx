@@ -35,8 +35,9 @@ export default function HomeRoute({ step }: FigureProps) {
   return (
     <Svg w={720} h={320} title="スマホからインターネット上のサーバまでデータが届く道すじ">
       {/* 家の中 */}
-      <rect x={8} y={14} width={704} height={104} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
-      <Label x={20} y={30} size={12} anchor="start" color={C.muted}>
+      {/* 見出しは「データ」の札（箱の上に乗る）と重ならないよう、枠の上端に寄せる */}
+      <rect x={8} y={4} width={704} height={116} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
+      <Label x={20} y={19} size={12} anchor="start" color={C.muted}>
         家庭内LAN
       </Label>
 
@@ -52,7 +53,8 @@ export default function HomeRoute({ step }: FigureProps) {
         return (
           <g key={l.from}>
             <Line x1={ax} y1={ay} x2={bx} y2={by} arrow active={passed} dashed={l.medium === '電波'} />
-            <Label x={(ax + bx) / 2 + (horizontal ? 0 : 52)} y={(ay + by) / 2 + (horizontal ? -8 : 4)} size={11} color={C.muted}>
+            {/* 横の線の名前は、強調時に大きくなる矢印の先と重ならない高さに置く */}
+            <Label x={(ax + bx) / 2 + (horizontal ? 0 : 52)} y={(ay + by) / 2 + (horizontal ? -15 : 4)} size={11} color={C.muted}>
               {l.medium}
             </Label>
           </g>

@@ -23,7 +23,8 @@ function Row({
   spyText?: string
   serverText?: string
 }) {
-  const xs = [150, 360, 512]
+  // 0 はブラウザの箱のすぐ右（箱の文字に重ねない）
+  const xs = [200, 360, 512]
   return (
     <motion.g animate={{ opacity: active ? 1 : 0.35 }}>
       <Label x={14} y={y - 10} size={14} anchor="start" weight={700}>
@@ -32,8 +33,9 @@ function Row({
       <Box x={14} y={y} w={120} h={50} label="ブラウザ" />
       <Box x={586} y={y} w={120} h={50} label="Webサーバ" />
       <line x1={134} y1={y + 25} x2={586} y2={y + 25} stroke={secure ? C.ok : C.line} strokeWidth={secure ? 6 : 2} strokeOpacity={secure ? 0.35 : 1} />
+      {/* 線の上を動く札（y+14〜36）と重ならないよう、線より上に置く */}
       {secure && (
-        <Label x={360} y={y + 14} size={11} weight={700} color={C.ok}>
+        <Label x={360} y={y + 6} size={11} weight={700} color={C.ok}>
           TLSで暗号化された通信路
         </Label>
       )}

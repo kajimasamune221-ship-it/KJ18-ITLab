@@ -17,30 +17,32 @@ interface Pt {
 }
 
 const INET = { x: 12, y: 160, w: 104, h: 100 }
-const FW = { x: 176, y: 80, w: 110, h: 260 }
+const FW = { x: 176, y: 80, w: 110, h: 228 }
 const FW_CX = FW.x + FW.w / 2
 
-const DMZ = { x: 432, y: 20, w: 280, h: 230 }
-const LAN = { x: 432, y: 266, w: 280, h: 150 }
+// 広い画面では図が画面の高さで縮むので、縦の間隔を詰めて横長に近づける（その分だけ大きく表示される）
+const DMZ = { x: 432, y: 20, w: 280, h: 200 }
+const LAN = { x: 432, y: 232, w: 280, h: 146 }
 
 const WEB = { x: 606, y: 86, w: 100, h: 48 }
-const MAIL = { x: 606, y: 176, w: 100, h: 48 }
-const PC = { x: 606, y: 296, w: 100, h: 44 }
-const FILE = { x: 606, y: 360, w: 100, h: 44 }
+const MAIL = { x: 606, y: 156, w: 100, h: 48 }
+const PC = { x: 606, y: 264, w: 100, h: 44 }
+const FILE = { x: 606, y: 322, w: 100, h: 44 }
 
 const IDS = { x: 330, y: 14, w: 84, h: 48 }
 const ADMIN = { x: 150, y: 14, w: 100, h: 48 }
 const IPS = { x: 344, y: 86, w: 76, h: 48 }
 const WAF = { x: 512, y: 86, w: 76, h: 48 }
 
-const PANEL = { x: 12, y: 352, w: 412, h: 132 }
+const PANEL = { x: 12, y: 320, w: 412, h: 132 }
+const H = PANEL.y + PANEL.h + 10 // 図の高さ
 
 /** 線の高さ */
 const Y_INET = 210
 const Y_DMZ = WEB.y + WEB.h / 2 // 110
-const Y_MAIL = MAIL.y + MAIL.h / 2 // 200
-const Y_LAN = PC.y + PC.h / 2 // 318
-const Y_FILE = FILE.y + FILE.h / 2 // 382
+const Y_MAIL = MAIL.y + MAIL.h / 2 // 180
+const Y_LAN = PC.y + PC.h / 2 // 286
+const Y_FILE = FILE.y + FILE.h / 2 // 344
 /** DMZ・社内LAN の中の分かれ目 */
 const JX = 450
 
@@ -271,7 +273,7 @@ export default function FirewallZones({ step }: FigureProps) {
   const passFw = step >= 2 // 攻撃が FW を通ってしまうコマ
 
   return (
-    <Svg w={720} h={494} title="インターネット・ファイアウォール・DMZ・社内LANの配置と、IDS・IPS・WAFの役割">
+    <Svg w={720} h={H} title="インターネット・ファイアウォール・DMZ・社内LANの配置と、IDS・IPS・WAFの役割">
       <defs>
         <marker id="fw-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0L10 5L0 10z" fill={C.amber} />

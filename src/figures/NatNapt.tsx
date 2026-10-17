@@ -29,12 +29,17 @@ export default function NatNapt({ step }: FigureProps) {
 
   return (
     <Svg w={720} h={340} title="NAPTでプライベートIPアドレスとポート番号をグローバルIPアドレスと別のポート番号に変換する">
-      <rect x={6} y={8} width={260} height={210} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
-      <Label x={18} y={232} size={11} anchor="start" color={C.muted}>
+      {/* 家庭内の枠は、PC-B の下のパケット B まで囲む高さにする */}
+      <rect x={6} y={8} width={260} height={224} rx={12} fill="none" stroke={C.line} strokeDasharray="5 5" />
+      <Label x={18} y={248} size={11} anchor="start" color={C.muted}>
         家庭内（プライベートIPアドレス）
       </Label>
-      <Label x={710} y={232} size={11} anchor="end" color={C.muted}>
-        インターネット（グローバルIPアドレス）
+      {/* インターネット側の見出しは変換表に隠れないよう、Webサーバの下に置く */}
+      <Label x={SERVER.x + SERVER.w / 2} y={SERVER.y + SERVER.h + 20} size={11} color={C.muted}>
+        インターネット側
+      </Label>
+      <Label x={SERVER.x + SERVER.w / 2} y={SERVER.y + SERVER.h + 35} size={11} color={C.muted}>
+        （グローバルIPアドレス）
       </Label>
 
       <Line x1={PCA.x + PCA.w} y1={a.y} x2={ROUTER.x} y2={r.y - 14} active={step === 1 || step === 4} />

@@ -13,8 +13,9 @@ import { C, Label, Svg, type FigureProps } from './kit'
 type Tone = 'accent' | 'info' | 'warn' | 'ok' | 'amber'
 
 const BH = 72 // 箱の高さ
-const R1 = 40 // 上の行（送る前）
-const R2 = 252 // 下の行（受け取った後）
+// 上に何も描かない帯を作らない（広い画面では図が画面の高さで縮むので、余白の分だけ小さくなる）
+const R1 = 16 // 上の行（送る前）
+const R2 = 228 // 下の行（受け取った後）
 const FILE = { x: 16, w: 150 }
 const FN = { x: 206, w: 114 }
 const HV = { x: 358, w: 150 }
@@ -137,7 +138,7 @@ export default function HashTamper({ step }: FigureProps) {
   const showRow2 = step >= 2
 
   return (
-    <Svg w={720} h={392} title="ファイルのハッシュ値を保管しておき、受け取ったファイルのハッシュ値と比べて改ざんを検知するしくみ">
+    <Svg w={720} h={368} title="ファイルのハッシュ値を保管しておき、受け取ったファイルのハッシュ値と比べて改ざんを検知するしくみ">
       {/* ---------- 上の行：元のファイル ---------- */}
       <Card x={FILE.x} y={R1} w={FILE.w} active={row1Active} doc>
         <FileBody x={FILE.x} y={R1} w={FILE.w} title="元のファイル" acct="1234" />
@@ -153,27 +154,27 @@ export default function HashTamper({ step }: FigureProps) {
 
       {/* 保管へ（上の行のハッシュ値 → 右下の保管したハッシュ値） */}
       <Arrow d={`M${HV.x + HV.w + 2} ${r1y}H${cx(ST)}V${R2 - 3}`} tone="info" active={step === 0} />
-      <Label x={cx(ST) - 10} y={168} size={12} anchor="end" weight={step === 0 ? 700 : 400} color={step === 0 ? C.info : C.muted}>
+      <Label x={cx(ST) - 10} y={144} size={12} anchor="end" weight={step === 0 ? 700 : 400} color={step === 0 ? C.info : C.muted}>
         別の場所に保管
       </Label>
 
       {/* ---------- 中段：送る途中 ---------- */}
       <Arrow d={`M${cx(FILE)} ${R1 + BH + 2}V${R2 - 3}`} tone="warn" active={step === 1} visible={showRecv} />
       <motion.g initial={false} animate={{ opacity: showRecv ? 1 : 0 }}>
-        <Label x={cx(FILE) - 10} y={150} size={12} anchor="end" color={C.muted}>
+        <Label x={cx(FILE) - 10} y={126} size={12} anchor="end" color={C.muted}>
           送る
         </Label>
       </motion.g>
 
       {/* 改ざん */}
       <motion.g initial={false} animate={{ opacity: showRecv ? (step === 3 ? 0.7 : 1) : 0 }} transition={{ duration: 0.4 }}>
-        <line x1={cx(FILE)} y1={195} x2={104} y2={195} stroke={C.warn} strokeWidth={2} />
-        <circle cx={cx(FILE)} cy={195} r={4} fill={C.warn} />
-        <rect x={104} y={168} width={226} height={56} rx={8} fill={C.warnSoft} stroke={C.warn} strokeWidth={step === 1 ? 2.5 : 1.5} />
-        <Label x={217} y={190} size={12.5} weight={700} color={C.warn}>
+        <line x1={cx(FILE)} y1={171} x2={104} y2={171} stroke={C.warn} strokeWidth={2} />
+        <circle cx={cx(FILE)} cy={171} r={4} fill={C.warn} />
+        <rect x={104} y={144} width={226} height={56} rx={8} fill={C.warnSoft} stroke={C.warn} strokeWidth={step === 1 ? 2.5 : 1.5} />
+        <Label x={217} y={166} size={12.5} weight={700} color={C.warn}>
           攻撃者が途中で書き換え
         </Label>
-        <Label x={217} y={212} size={12.5} mono>
+        <Label x={217} y={188} size={12.5} mono>
           口座1234 → 口座9876
         </Label>
       </motion.g>
@@ -181,7 +182,7 @@ export default function HashTamper({ step }: FigureProps) {
       {/* 一方向性：ハッシュ値から元のファイルへは戻れない */}
       <motion.g initial={false} animate={{ opacity: step === 3 ? 1 : 0 }} transition={{ duration: 0.4 }}>
         <path
-          d={`M${cx(HV)} ${R1 + BH + 2}V130H130V${R1 + BH + 4}`}
+          d={`M${cx(HV)} ${R1 + BH + 2}V106H130V${R1 + BH + 4}`}
           fill="none"
           stroke={C.warn}
           strokeWidth={2.5}
@@ -189,11 +190,11 @@ export default function HashTamper({ step }: FigureProps) {
           strokeLinejoin="round"
           markerEnd="url(#arrow-warn)"
         />
-        <circle cx={282} cy={130} r={11} fill={C.bg} stroke={C.warn} strokeWidth={2} />
-        <Label x={282} y={135} size={13} weight={700} color={C.warn}>
+        <circle cx={282} cy={106} r={11} fill={C.bg} stroke={C.warn} strokeWidth={2} />
+        <Label x={282} y={111} size={13} weight={700} color={C.warn}>
           ✕
         </Label>
-        <Label x={282} y={155} size={12} weight={700} color={C.warn}>
+        <Label x={282} y={131} size={12} weight={700} color={C.warn}>
           ハッシュ値から元のデータは復元できない（一方向性）
         </Label>
       </motion.g>
@@ -217,7 +218,7 @@ export default function HashTamper({ step }: FigureProps) {
 
       {/* 比べる */}
       <motion.g initial={false} animate={{ opacity: showRow2 ? 1 : 0 }} transition={{ duration: 0.4 }}>
-        <Label x={534} y={265} size={11} color={C.muted}>
+        <Label x={534} y={241} size={11} color={C.muted}>
           比べる
         </Label>
         <circle cx={534} cy={r2y + 4} r={16} fill={C.bg} stroke={C.warn} strokeWidth={2} />
@@ -229,25 +230,25 @@ export default function HashTamper({ step }: FigureProps) {
       {/* ---------- 下：結果とまとめ ---------- */}
       {step === 2 && (
         <motion.g key="ng" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <rect x={372} y={338} width={328} height={32} rx={16} fill={C.warnSoft} stroke={C.warn} strokeWidth={2} />
-          <Label x={536} y={359} size={13} weight={700} color={C.warn}>
+          <rect x={372} y={314} width={328} height={32} rx={16} fill={C.warnSoft} stroke={C.warn} strokeWidth={2} />
+          <Label x={536} y={335} size={13} weight={700} color={C.warn}>
             ✕ 不一致 → 書き換えられたと分かる
           </Label>
-          <Label x={16} y={359} size={12} anchor="start" color={C.fg}>
+          <Label x={16} y={335} size={12} anchor="start" color={C.fg}>
             1文字違うだけでも、まったく別のハッシュ値になる
           </Label>
         </motion.g>
       )}
       {step === 3 && (
         <motion.g key="sum" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <rect x={372} y={336} width={328} height={50} rx={10} fill={C.bg} stroke={C.line} strokeWidth={1.5} />
-          <Label x={390} y={356} size={12.5} anchor="start" weight={700} color={C.ok}>
+          <rect x={372} y={312} width={328} height={50} rx={10} fill={C.bg} stroke={C.line} strokeWidth={1.5} />
+          <Label x={390} y={332} size={12.5} anchor="start" weight={700} color={C.ok}>
             ✓ 一致 → 改ざんされていない
           </Label>
-          <Label x={390} y={377} size={12.5} anchor="start" weight={700} color={C.warn}>
+          <Label x={390} y={353} size={12.5} anchor="start" weight={700} color={C.warn}>
             ✕ 不一致 → 改ざんされている（今回）
           </Label>
-          <Label x={16} y={359} size={13} anchor="start" weight={700} color={C.accent}>
+          <Label x={16} y={335} size={13} anchor="start" weight={700} color={C.accent}>
             ハッシュ値を比べて、改ざんの検知に使う
           </Label>
         </motion.g>

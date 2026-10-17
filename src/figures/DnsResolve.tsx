@@ -34,9 +34,10 @@ function Exchange({ arrow }: { arrow: Arrow }) {
   return (
     <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <line x1={from.x} y1={from.y - 6} x2={to.x} y2={to.y - 6} stroke={C.accent} strokeWidth={2.5} markerEnd="url(#arrow-accent)" />
-      <line x1={to.x} y1={to.y + 6} x2={from.x} y2={from.y + 6} stroke={C.info} strokeWidth={2.5} strokeDasharray="6 4" markerEnd="url(#arrow)" />
+      <line x1={to.x} y1={to.y + 6} x2={from.x} y2={from.y + 6} stroke={C.info} strokeWidth={2.5} strokeDasharray="6 4" markerEnd="url(#arrow-info)" />
       {/* 問合せと応答の中身は下のパネルに出す（矢印の上に置くと箱と重なるため） */}
-      <rect x={182} y={252} width={340} height={56} rx={8} fill={C.bg} stroke={C.line} />
+      {/* 幅は文字に合わせて控えめにする（右端を広げると example.jp への矢印と重なる） */}
+      <rect x={182} y={252} width={290} height={56} rx={8} fill={C.bg} stroke={C.line} />
       <Label x={196} y={274} size={12} anchor="start" weight={700} color={C.accent}>
         → 問合せ：{arrow.q}
       </Label>
@@ -84,7 +85,7 @@ export default function DnsResolve({ step }: FigureProps) {
       {hop && <Exchange key={step} arrow={hop} />}
       {step === 6 && (
         <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <line x1={CACHE.x} y1={CACHE.y + 48} x2={right(PC).x} y2={PC.y + 56} stroke={C.info} strokeWidth={3} strokeDasharray="6 4" markerEnd="url(#arrow)" />
+          <line x1={CACHE.x} y1={CACHE.y + 48} x2={right(PC).x} y2={PC.y + 56} stroke={C.info} strokeWidth={3} strokeDasharray="6 4" markerEnd="url(#arrow-info)" />
           <rect x={172} y={210} width={150} height={24} rx={12} fill={C.infoSoft} stroke={C.info} />
           <Label x={247} y={226} size={12} weight={700} color={C.info}>
             答え：{IP}

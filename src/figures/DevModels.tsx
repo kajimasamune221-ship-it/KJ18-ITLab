@@ -18,20 +18,26 @@ const STAGES = [
   { name: 'テスト', sub: '動作を確かめる' },
   { name: '運用', sub: '使い始める' },
 ]
+// 広い画面では図の高さが画面の高さで決まるので、縦を詰めて（段の間隔を箱の高さより少し狭く）
+// 横幅いっぱいに近い大きさで描けるようにする。段どうしは横に 12 離れているので重ならない
 const SW = 112
-const SH = 40
+const SH = 38
 const SX0 = 20
-const SY0 = 40
+const SY0 = 32
 const SDX = 124
-const SDY = 42
+const SDY = 34
 const sx = (i: number) => SX0 + i * SDX
 const sy = (i: number) => SY0 + i * SDY
+/** 階段の矢印が出る高さ（箱の上から）。下りる区間が矢じりより長くなるよう、箱の中ほどより少し上から出す */
+const STAIR_OUT = 13
 
 /** 工程 i の右端から、次の工程の上端へ下りる矢印 */
-const stairD = (i: number) => `M${sx(i) + SW} ${sy(i) + SH / 2} H${sx(i + 1) + 22} V${sy(i + 1)}`
+const stairD = (i: number) => `M${sx(i) + SW} ${sy(i) + STAIR_OUT} H${sx(i + 1) + 22} V${sy(i + 1)}`
 
 /** 「戻る」矢印：製造の左端から設計の下端へ */
 const BACK = { from: { x: sx(2), y: sy(2) + SH / 2 }, ctrl: { x: sx(1) + SW / 2, y: sy(2) + 32 }, to: { x: sx(1) + SW / 2, y: sy(1) + SH + 2 } }
+/** 「前の工程に戻ることは想定しない」の位置（✕ の下、製造の箱より下） */
+const BACK_NOTE = { x: 190, y: sy(3) + 22 }
 /** ✕ の位置：矢じりと重ならないよう、曲線の始点寄り（t=0.38）に置く */
 const BACK_T = 0.38
 const BACK_MID = {
@@ -40,14 +46,14 @@ const BACK_MID = {
 }
 
 /** 完成品（テストの後、運用の上） */
-const PRODUCT = { cx: sx(4) + 90, y: sy(3) - 20, w: 72, h: 26 }
+const PRODUCT = { cx: sx(4) + 90, y: sy(3) - 26, w: 72, h: 26 }
 
 // ---------------- 下段：アジャイル ----------------
-const DIVIDER_Y = 264
-const AG_TITLE_Y = 292
-const IT_LABEL_Y = 318
+const DIVIDER_Y = sy(4) + SH + 12
+const AG_TITLE_Y = DIVIDER_Y + 22
+const IT_LABEL_Y = AG_TITLE_Y + 24
 const CX = [120, 360, 600]
-const CY = 386
+const CY = IT_LABEL_Y + 70
 const R = 46
 const PILL_W = 50
 const PILL_H = 22
@@ -62,14 +68,14 @@ const ARCS: [number, number][] = [
   [56, 124],
   [170, 230],
 ]
-const REL_Y = 456
+const REL_Y = CY + R + 23
 const REL_W = 150
-const REL_H = 44
+const REL_H = 42
 const FB_W = 40
-const FB_H = 16
-const USER_Y = 522
-const USER_H = 28
-const H = USER_Y + USER_H + 10
+const FB_H = 15
+const USER_Y = REL_Y + REL_H + 18
+const USER_H = 26
+const H = USER_Y + USER_H + 8
 
 const pt = (cx: number, deg: number) => {
   const r = (deg * Math.PI) / 180
@@ -105,10 +111,10 @@ function Stage({ i, step, k }: { i: number; step: number; k: number }) {
       <Label x={x + 12} y={y + 16} size={11} weight={700} color={C.bg}>
         {i + 1}
       </Label>
-      <Label x={x + SW / 2} y={y + 18} size={14} weight={700}>
+      <Label x={x + SW / 2} y={y + 16.5} size={14} weight={700}>
         {s.name}
       </Label>
-      <Label x={x + SW / 2} y={y + 34} size={11} color={on ? C.fg : C.muted}>
+      <Label x={x + SW / 2} y={y + 32} size={11} color={on ? C.fg : C.muted}>
         {s.sub}
       </Label>
     </g>
@@ -195,13 +201,13 @@ function Release({ j, k }: { j: number; k: number }) {
     <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 * k, delay: j * 0.5 * k }}>
       <line x1={cx} y1={CY + R + 5} x2={cx} y2={REL_Y - 2} stroke={C.ok} strokeWidth={2} markerEnd="url(#arrow-ok)" />
       <rect x={cx - REL_W / 2} y={REL_Y} width={REL_W} height={REL_H} rx={8} fill={C.okSoft} stroke={C.ok} strokeWidth={2} />
-      <Label x={cx} y={REL_Y + 16} size={12} weight={700}>
+      <Label x={cx} y={REL_Y + 15.5} size={12} weight={700}>
         リリース{n}：動くソフト
       </Label>
       {Array.from({ length: n }, (_, b) => (
         <g key={b}>
-          <rect x={fx + b * (FB_W + 4)} y={REL_Y + 22} width={FB_W} height={FB_H} rx={3} fill={C.bg} stroke={C.ok} strokeWidth={1.4} />
-          <Label x={fx + b * (FB_W + 4) + FB_W / 2} y={REL_Y + 34} size={11}>
+          <rect x={fx + b * (FB_W + 4)} y={REL_Y + 21} width={FB_W} height={FB_H} rx={3} fill={C.bg} stroke={C.ok} strokeWidth={1.4} />
+          <Label x={fx + b * (FB_W + 4) + FB_W / 2} y={REL_Y + 32.5} size={11}>
             機能{'ABC'[b]}
           </Label>
         </g>
@@ -222,10 +228,10 @@ export default function DevModels({ step }: FigureProps) {
     <Svg w={720} h={H} title="ウォーターフォールモデル（工程を順に1回ずつ進める）とアジャイル開発（短い期間で計画・開発・テストを繰り返す）を比べる図">
       {/* ---------- 上段：ウォーターフォール ---------- */}
       <motion.g initial={false} animate={{ opacity: wfFocus ? 1 : 0.45 }} transition={{ duration: 0.35 * k }}>
-        <Label x={20} y={24} size={15} weight={700} anchor="start">
+        <Label x={20} y={22} size={15} weight={700} anchor="start">
           ウォーターフォールモデル
         </Label>
-        <Label x={212} y={24} size={12} anchor="start" color={C.muted}>
+        <Label x={212} y={22} size={12} anchor="start" color={C.muted}>
           滝の水のように、上の工程から下へ順に進む
         </Label>
 
@@ -238,7 +244,7 @@ export default function DevModels({ step }: FigureProps) {
 
         {step === 0 && (
           <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 * k, delay: 2 * k }}>
-            <Label x={704} y={84} size={12} weight={700} anchor="end" color={C.accent}>
+            <Label x={704} y={78} size={12} weight={700} anchor="end" color={C.accent}>
               各工程は1回ずつ。前の工程が終わってから次へ
             </Label>
           </motion.g>
@@ -259,7 +265,7 @@ export default function DevModels({ step }: FigureProps) {
             <Label x={BACK_MID.x} y={BACK_MID.y + 4.5} size={12} weight={700} color={C.bg}>
               ✕
             </Label>
-            <Label x={190} y={192} size={12} weight={700} color={C.warn}>
+            <Label x={BACK_NOTE.x} y={BACK_NOTE.y} size={12} weight={700} color={C.warn}>
               前の工程に戻ることは想定しない
             </Label>
 
@@ -267,7 +273,7 @@ export default function DevModels({ step }: FigureProps) {
             <Label x={PRODUCT.cx} y={PRODUCT.y + 17.5} size={12} weight={700} color={C.bg}>
               完成品
             </Label>
-            <Label x={PRODUCT.cx} y={PRODUCT.y + PRODUCT.h + 22} size={12} weight={700}>
+            <Label x={PRODUCT.cx} y={PRODUCT.y + PRODUCT.h + 20} size={12} weight={700}>
               最後にまとめて渡す
             </Label>
           </motion.g>
@@ -324,8 +330,8 @@ export default function DevModels({ step }: FigureProps) {
               <Release key={j} j={j} k={k} />
             ))}
             <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 * k, delay: 0.3 * k }}>
-              <rect x={20} y={USER_Y} width={680} height={USER_H} rx={14} fill={C.infoSoft} stroke={C.info} strokeWidth={1.8} />
-              <Label x={36} y={USER_Y + 19} size={12} weight={700} anchor="start">
+              <rect x={20} y={USER_Y} width={680} height={USER_H} rx={USER_H / 2} fill={C.infoSoft} stroke={C.info} strokeWidth={1.8} />
+              <Label x={36} y={USER_Y + 17.5} size={12} weight={700} anchor="start">
                 利用者：毎回、動くソフトを使ってみて意見を出す
               </Label>
             </motion.g>

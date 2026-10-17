@@ -10,6 +10,8 @@ const SENDER = { x: 20, y: 130, w: 120, h: 70 }
 const RECEIVER = { x: 580, y: 130, w: 120, h: 70 }
 const ROUTER_A = { x: 300, y: 30 }
 const ROUTER_B = { x: 300, y: 250 }
+/** 受信側に届いたパケットを並べる高さ */
+const BUFFER_Y = RECEIVER.y + RECEIVER.h + 44
 
 /** 各コマでの各パケットの中心座標と表示 */
 function placement(id: number, step: number): { x: number; y: number; visible: boolean; tone?: 'accent' | 'warn' | 'ok' } {
@@ -17,17 +19,18 @@ function placement(id: number, step: number): { x: number; y: number; visible: b
   const upper = id === 0 || id === 2 // 1番・3番は上の経路
   const router = upper ? ROUTER_A : ROUTER_B
   if (step === 0) return { x: stackX, y: SENDER.y + SENDER.h / 2, visible: false }
-  if (step === 1) return { x: SENDER.x + 25 + id * 54, y: SENDER.y - 30, visible: true } // 送信側の上に横並び
+  // 送信側の上に横並び（ルータAへの線にかからない高さ・間隔にする）
+  if (step === 1) return { x: SENDER.x + 17 + id * 53, y: SENDER.y - 44, visible: true }
   if (step === 2) return { x: router.x + 60 + (id >= 2 ? 28 : -28), y: upper ? router.y - 16 : router.y + 66, visible: true }
-  // 受信側のバッファ（届いた順に並ぶ：2,4,1）
+  // 受信側のバッファ（届いた順に並ぶ：2,4,1）。ルータBからの線にかからないよう、受信側の少し下に並べる
   const arrivedOrder = [1, 3, 0]
   if (step === 3 || step === 4) {
     if (id === 2) return { x: ROUTER_A.x + 170, y: ROUTER_A.y + 30, visible: step === 3, tone: 'warn' }
     const k = arrivedOrder.indexOf(id)
-    return { x: RECEIVER.x - 40 + k * 54, y: RECEIVER.y + RECEIVER.h + 26, visible: true }
+    return { x: RECEIVER.x - 40 + k * 54, y: BUFFER_Y, visible: true }
   }
   // step 5：番号順に並べ直す
-  return { x: RECEIVER.x - 60 + id * 54, y: RECEIVER.y + RECEIVER.h + 26, visible: true, tone: id === 2 ? 'ok' : 'accent' }
+  return { x: RECEIVER.x - 60 + id * 54, y: BUFFER_Y, visible: true, tone: id === 2 ? 'ok' : 'accent' }
 }
 
 export default function PacketSplit({ step }: FigureProps) {
@@ -45,7 +48,7 @@ export default function PacketSplit({ step }: FigureProps) {
       <Box x={RECEIVER.x} y={RECEIVER.y} w={RECEIVER.w} h={RECEIVER.h} label="受信側" sub={step === 5 ? 'HELLO WORLD' : undefined} active={step >= 3} tone={step === 5 ? 'ok' : 'accent'} />
 
       {step >= 3 && (
-        <Label x={RECEIVER.x + RECEIVER.w / 2} y={RECEIVER.y + RECEIVER.h + 60} size={12} color={step === 5 ? C.ok : C.muted} weight={700}>
+        <Label x={RECEIVER.x + RECEIVER.w / 2} y={BUFFER_Y + 34} size={12} color={step === 5 ? C.ok : C.muted} weight={700}>
           {step === 5 ? '番号順に並べて復元' : '受信した順（2→4→1）'}
         </Label>
       )}
@@ -79,7 +82,7 @@ export default function PacketSplit({ step }: FigureProps) {
       {step === 4 && <Token x={SENDER.x + SENDER.w / 2} y={SENDER.y - 16} label="3:WOR" w={50} tone="ok" />}
 
       {step === 1 && (
-        <Label x={SENDER.x + 4} y={SENDER.y - 50} size={12} anchor="start" color={C.muted}>
+        <Label x={SENDER.x - 8} y={SENDER.y - 64} size={12} anchor="start" color={C.muted}>
           番号:中身（_は空白）
         </Label>
       )}

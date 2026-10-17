@@ -51,7 +51,7 @@ function Lane({ x1, x2, msgs, step, title, active }: { x1: number; x2: number; m
         const color = m.tone ?? C.accent
         return (
           <motion.g key={i} initial={false} animate={{ opacity: visible ? 1 : 0 }} transition={{ duration: 0.4 }}>
-            <line x1={a} y1={m.y} x2={b} y2={m.y + 18} stroke={color} strokeWidth={2.5} markerEnd="url(#arrow-accent)" />
+            <line x1={a} y1={m.y} x2={b} y2={m.y + 18} stroke={color} strokeWidth={2.5} markerEnd={m.tone === C.info ? 'url(#arrow-info)' : 'url(#arrow-accent)'} />
             <rect x={(a + b) / 2 - m.label.length * 6.2} y={m.y - 6} width={m.label.length * 12.4} height={18} rx={4} fill={C.bg} />
             <Label x={(a + b) / 2} y={m.y + 7} size={12} weight={700} color={color}>
               {m.label}
