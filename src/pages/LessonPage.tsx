@@ -32,7 +32,7 @@ export default function LessonPage() {
           </Link>{' '}
           ／ 小分類{lesson.ref.shobunrui}
         </p>
-        <h1 className="mt-1 text-xl font-bold sm:text-2xl">{lesson.title}</h1>
+        <h1 className="mt-1 text-xl font-bold sm:text-2xl lg:text-[1.75rem] lg:leading-snug">{lesson.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <LevelBadges levels={lesson.levels} />
           <span className="text-xs text-slate-500 dark:text-slate-400">準拠：{lesson.ref.syllabusVersion}</span>
@@ -76,38 +76,43 @@ export default function LessonPage() {
         }
       })}
 
-      <section className="space-y-3 rounded-2xl border-2 border-teal-600 bg-white p-4 dark:bg-slate-900">
-        <h2 className="flex items-center gap-2 font-bold">
-          <ClipboardList className="h-5 w-5 text-teal-700" />
+      <section className="space-y-3 rounded-2xl border-2 border-teal-600 bg-white p-4 sm:p-5 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 font-bold sm:text-lg">
+          <ClipboardList className="h-5 w-5 text-teal-700 dark:text-teal-300" />
           このレッスンの問題
         </h2>
-        <Link to={`/quiz/lesson/${lesson.id}`} className="block rounded-xl bg-teal-700 px-4 py-3 text-center font-bold text-white hover:bg-teal-800">
-          小テスト（{lesson.quizIds.length}問）
-        </Link>
-        <div className="grid grid-cols-3 gap-2">
-          {LEVELS.map((lv) => {
-            const n = practiceQuestions(lesson.ref.chubunrui, lesson.ref.shobunrui, lv).length
-            return n > 0 ? (
-              <Link
-                key={lv}
-                to={`/quiz/practice/${lesson.id}?level=${lv}`}
-                className="rounded-xl border border-slate-300 px-2 py-2 text-center text-sm hover:border-teal-500 dark:border-slate-600"
-              >
-                <span className="block font-bold">{LEVEL_LABEL[lv]}</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">演習 {n}問</span>
-              </Link>
-            ) : (
-              <span key={lv} className="rounded-xl border border-dashed border-slate-200 px-2 py-2 text-center text-xs text-slate-500 dark:text-slate-400 dark:border-slate-700">
-                {LEVEL_LABEL[lv]}
-                <br />
-                準備中
-              </span>
-            )
-          })}
+        <div className="space-y-3 sm:flex sm:flex-wrap sm:items-stretch sm:gap-3 sm:space-y-0">
+          <Link
+            to={`/quiz/lesson/${lesson.id}`}
+            className="flex items-center justify-center rounded-xl bg-teal-700 px-4 py-3 text-center font-bold text-white hover:bg-teal-800 sm:px-8"
+          >
+            小テスト（{lesson.quizIds.length}問）
+          </Link>
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+            {LEVELS.map((lv) => {
+              const n = practiceQuestions(lesson.ref.chubunrui, lesson.ref.shobunrui, lv).length
+              return n > 0 ? (
+                <Link
+                  key={lv}
+                  to={`/quiz/practice/${lesson.id}?level=${lv}`}
+                  className="rounded-xl border border-slate-300 px-2 py-2 text-center text-sm hover:border-teal-500 sm:min-w-36 sm:px-4 dark:border-slate-600"
+                >
+                  <span className="block font-bold">{LEVEL_LABEL[lv]}</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">演習 {n}問</span>
+                </Link>
+              ) : (
+                <span key={lv} className="rounded-xl border border-dashed border-slate-200 px-2 py-2 text-center text-xs text-slate-500 sm:min-w-36 sm:px-4 dark:border-slate-700 dark:text-slate-400">
+                  {LEVEL_LABEL[lv]}
+                  <br />
+                  準備中
+                </span>
+              )
+            })}
+          </div>
         </div>
       </section>
 
-      <nav className="flex justify-between gap-2 text-sm">
+      <nav className="flex justify-between gap-4 text-sm sm:text-base">
         {prev ? (
           <Link to={`/lesson/${prev.id}`} className="flex min-w-0 items-center gap-1 text-teal-700 hover:underline dark:text-teal-300">
             <ChevronLeft className="h-4 w-4 shrink-0" />

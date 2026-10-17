@@ -16,6 +16,8 @@ interface Props {
  * アニメーション共通の再生コントロール（CLAUDE.md 4章）。
  * 再生／一時停止／1コマ戻る／1コマ進む／速度切替。各コマの説明文を下に出す。
  * prefers-reduced-motion のときは自動再生を出さず、動きのないコマ送り表示にする。
+ * 広い画面（lg 以上）では、図・説明・操作ボタンが1画面に収まるよう、図（SVG）の高さを
+ * 「画面の高さ − ヘッダー・見出し・説明・ボタンの分」までに抑える（共通の Svg より少し低め）。
  */
 export default function StepPlayer({ steps, children }: Props) {
   const reduced = useReducedMotion() ?? false
@@ -59,9 +61,9 @@ export default function StepPlayer({ steps, children }: Props) {
         }}
         aria-label="アニメーション（左右キーでコマ送り）"
       >
-        <div className="overflow-hidden rounded-xl bg-[var(--fig-bg)]">{children(step)}</div>
+        <div className="overflow-hidden rounded-xl bg-[var(--fig-bg)] lg:[&_svg[role=img]]:max-h-[calc(100dvh-17.5rem)]">{children(step)}</div>
 
-        <p aria-live="polite" className="mt-3 min-h-[3em] rounded-lg bg-slate-100 px-3 py-2 text-[15px] leading-relaxed dark:bg-slate-800">
+        <p aria-live="polite" className="mt-3 min-h-[3em] rounded-lg bg-slate-100 px-3 py-2 text-[15px] leading-relaxed sm:text-base dark:bg-slate-800">
           <span className="mr-2 inline-block rounded bg-teal-700 px-1.5 text-xs font-bold leading-5 text-white">
             {step + 1}/{steps.length}
           </span>
@@ -99,15 +101,22 @@ export default function StepPlayer({ steps, children }: Props) {
               ×{SPEEDS[speedIdx]}
             </button>
           )}
-          <div className="ml-auto flex gap-1" aria-hidden>
+          {/* 進み具合：スマホでは小さな点、広い画面では残りの幅いっぱいの区切りバー（押すとそのコマへ） */}
+          <div className="ml-auto flex gap-1 sm:ml-2 sm:min-w-32 sm:flex-1" aria-hidden>
             {steps.map((_, i) => (
               <button
                 key={i}
                 type="button"
                 tabIndex={-1}
                 onClick={() => go(i)}
-                className={`h-2.5 w-2.5 rounded-full ${i === step ? 'bg-teal-600' : i < step ? 'bg-teal-300 dark:bg-teal-800' : 'bg-slate-300 dark:bg-slate-600'}`}
-              />
+                className="group flex h-2.5 w-2.5 items-center sm:h-8 sm:w-auto sm:flex-1"
+              >
+                <span
+                  className={`block h-2.5 w-full rounded-full transition-colors sm:h-2 ${
+                    i === step ? 'bg-teal-600' : i < step ? 'bg-teal-300 dark:bg-teal-800' : 'bg-slate-300 group-hover:bg-slate-400 dark:bg-slate-600 dark:group-hover:bg-slate-500'
+                  }`}
+                />
+              </button>
             ))}
           </div>
         </div>

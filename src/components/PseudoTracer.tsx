@@ -11,9 +11,18 @@ interface Props {
   editable?: boolean
 }
 
+/** 配列の値（"{3, 5, 1}"）を要素に分ける。入れ子・文字列を含む配列や、要素が多すぎる配列は分けない */
+function arrayCells(value: string | undefined): string[] | null {
+  const m = value === undefined ? null : /^\{([^{}"]*)\}$/.exec(value)
+  if (!m || !m[1].trim()) return null
+  const cells = m[1].split(', ')
+  return cells.length <= 40 ? cells : null
+}
+
 /**
  * 擬似言語トレーサ：1行ずつ実行し、現在行の強調と変数の表（呼出しごと）、出力を表示する。
  * 縦1列（コード → 操作 → 変数 → 出力）で、スマホでも同じ並び。
+ * 広い画面では、配列を添字つきの箱の並びで見せ、手数のつまみ（スライダー）で好きな手へ移れる
  */
 export default function PseudoTracer({ code: initialCode, call: initialCall = '', editable = false }: Props) {
   const [code, setCode] = useState(initialCode)
@@ -58,22 +67,24 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
     setEditing(false)
   }
 
-  /** 直前の手から値が変わった変数（同じ呼出し枠・同じ名前で比べる） */
-  const changed = useMemo(() => {
+  /** 直前の手から値が変わった変数（同じ呼出し枠・同じ名前で比べる）と、直前の手での値 */
+  const { changed, prevValues } = useMemo(() => {
     const set = new Set<string>()
-    if (!step || !prev) return set
+    const before = new Map<string, string>()
+    if (!step || !prev) return { changed: set, prevValues: before }
     step.frames.forEach((f, fi) => {
       const pf = prev.frames[fi]
       for (const v of f.vars) {
         const pv = pf?.name === f.name ? pf.vars.find((x) => x.name === v.name) : undefined
+        if (pv) before.set(`${fi}:${v.name}`, pv.value)
         if (!pv || pv.value !== v.value) set.add(`${fi}:${v.name}`)
       }
     })
-    return set
+    return { changed: set, prevValues: before }
   }, [step, prev])
 
   const btn =
-    'flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-35 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+    'flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-35 lg:h-11 lg:min-w-11 lg:px-3 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
 
   const frames = finished ? trace.steps[total - 1]?.frames ?? [] : step?.frames ?? []
   const output = finished ? trace.result?.output ?? step?.output ?? [] : step?.output ?? []
@@ -86,7 +97,8 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
           onChange={(e) => setCode(e.target.value)}
           spellCheck={false}
           aria-label="プログラムの編集"
-          className="h-72 w-full rounded-xl border-2 border-teal-600 bg-white p-3 font-mono text-sm leading-6 dark:bg-slate-900"
+          rows={Math.min(24, Math.max(10, code.split('\n').length + 1))}
+          className="block w-full resize-y rounded-xl border-2 border-teal-600 bg-white p-3 font-mono text-sm leading-6 lg:text-[0.95rem] lg:leading-7 dark:bg-slate-900"
         />
       ) : (
         <CodeView code={ran.code} current={finished ? undefined : step?.line} errorLine={finished ? trace.error?.line : undefined} />
@@ -100,7 +112,8 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
 
       {(editable || editing) && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          {/* 1行の入力欄は広い画面でも読みやすい幅に抑える */}
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:max-w-xl">
             <span className="shrink-0">呼出し</span>
             <input
               value={call}
@@ -142,7 +155,22 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
         <button type="button" className={btn} onClick={() => { setIdx(total); setPlaying(false) }} disabled={finished} aria-label="最後まで実行">
           <ChevronsRight className="h-5 w-5" />
         </button>
-        <span className="ml-auto text-sm text-slate-500 dark:text-slate-400 tabular-nums">
+        {/* 広い画面では残りの幅に手数のつまみを置き、好きな手へ移れるようにする */}
+        <input
+          type="range"
+          min={0}
+          max={total}
+          value={Math.min(idx, total)}
+          onChange={(e) => {
+            setIdx(Number(e.target.value))
+            setPlaying(false)
+          }}
+          disabled={total === 0}
+          aria-label="表示する手"
+          aria-valuetext={finished ? '実行終了' : `${idx + 1} 手目`}
+          className="mx-2 hidden h-2 min-w-0 flex-1 cursor-pointer accent-teal-700 disabled:opacity-35 sm:block dark:accent-teal-400"
+        />
+        <span className="ml-auto text-sm text-slate-500 tabular-nums sm:ml-0 sm:w-28 sm:text-right dark:text-slate-400">
           {finished ? '実行終了' : `${idx + 1} / ${total} 手目`}
         </span>
       </div>
@@ -159,17 +187,45 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
             {f.vars.length === 0 ? (
               <p className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400">変数なし</p>
             ) : (
-              <table className="w-full text-sm">
+              <table className="w-full text-sm lg:text-base">
                 <tbody>
                   {f.vars.map((v) => {
-                    const isChanged = !finished && changed.has(`${fi}:${v.name}`)
+                    const key = `${fi}:${v.name}`
+                    const isChanged = !finished && changed.has(key)
+                    const cells = arrayCells(v.value)
+                    const prevCells = isChanged ? arrayCells(prevValues.get(key)) : null
                     return (
                       <tr key={v.name} className={isChanged ? 'bg-amber-50 dark:bg-amber-950' : ''}>
-                        <th className="w-1/4 px-3 py-1 text-left font-mono font-bold">{v.name}</th>
-                        <td className="w-1/4 px-1 py-1 text-xs text-slate-500 dark:text-slate-400">{v.type}</td>
-                        <td className="px-3 py-1 font-mono break-all">
-                          {v.value}
-                          {isChanged && <span className="ml-1 text-[11px] font-sans text-amber-700 dark:text-amber-300">← 変化</span>}
+                        {/* 広い画面では名前・型の列を固定幅にして、値が名前から遠く離れないようにする */}
+                        <th className="w-1/4 px-3 py-1 text-left font-mono font-bold sm:w-36 lg:py-1.5">{v.name}</th>
+                        <td className="w-1/4 px-1 py-1 text-xs text-slate-500 sm:w-36 lg:text-sm dark:text-slate-400">{v.type}</td>
+                        <td className="px-3 py-1 font-mono break-all lg:py-1.5">
+                          {cells ? (
+                            <>
+                              <span className="sm:sr-only">{v.value}</span>
+                              {/* 配列は添字（1から）つきの箱の並びで見せる。変わった要素だけ色を付ける */}
+                              <span className="hidden flex-wrap items-start gap-1 align-middle sm:inline-flex" aria-hidden>
+                                {cells.map((c, ci) => {
+                                  const hit = isChanged && (!prevCells || prevCells[ci] !== c)
+                                  return (
+                                    <span key={ci} className="flex flex-col items-center">
+                                      <span
+                                        className={`flex h-8 min-w-9 items-center justify-center rounded-md border px-1.5 lg:h-9 lg:min-w-10 ${
+                                          hit ? 'border-amber-500 bg-amber-100 font-bold dark:border-amber-400 dark:bg-amber-900/70' : 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800'
+                                        }`}
+                                      >
+                                        {c}
+                                      </span>
+                                      <span className="font-sans text-[10px] leading-4 text-slate-500 lg:text-[11px] dark:text-slate-400">[{ci + 1}]</span>
+                                    </span>
+                                  )
+                                })}
+                              </span>
+                            </>
+                          ) : (
+                            v.value
+                          )}
+                          {isChanged && <span className="ml-1 text-[11px] font-sans text-amber-700 sm:ml-2 sm:align-top lg:text-xs dark:text-amber-300">← 変化</span>}
                         </td>
                       </tr>
                     )
@@ -182,8 +238,8 @@ export default function PseudoTracer({ code: initialCode, call: initialCall = ''
       </section>
 
       {output.length > 0 && (
-        <section aria-label="出力" className="rounded-xl bg-slate-900 px-3 py-2 font-mono text-sm text-slate-100">
-          <p className="mb-1 font-sans text-xs text-slate-500 dark:text-slate-400">出力</p>
+        <section aria-label="出力" className="rounded-xl bg-slate-900 px-3 py-2 font-mono text-sm text-slate-100 lg:text-base">
+          <p className="mb-1 font-sans text-xs text-slate-400">出力</p>
           {output.map((o, i) => (
             <div key={i}>{o}</div>
           ))}

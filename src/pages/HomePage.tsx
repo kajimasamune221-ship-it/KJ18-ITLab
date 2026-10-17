@@ -28,8 +28,8 @@ export default function HomePage() {
   return (
     <div className="space-y-6">
       <section>
-        <h1 className="text-xl font-bold sm:text-2xl">IT国家試験 学習ラボ</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">図解とアニメで仕組みをつかみ、試験形式の問題で仕上げる。</p>
+        <h1 className="text-xl font-bold sm:text-2xl lg:text-3xl">IT国家試験 学習ラボ</h1>
+        <p className="mt-1 text-sm text-slate-600 sm:text-base dark:text-slate-400">図解とアニメで仕組みをつかみ、試験形式の問題で仕上げる。</p>
       </section>
 
       <section aria-labelledby="level-h">
@@ -43,16 +43,14 @@ export default function HomePage() {
               type="button"
               onClick={() => setLevel(l)}
               aria-pressed={level === l}
-              className={`block w-full rounded-xl border-2 p-3 text-left transition-colors ${
+              className={`flex w-full flex-wrap items-baseline gap-x-2 rounded-xl border-2 p-3 text-left transition-colors sm:gap-x-3 sm:px-4 ${
                 level === l ? 'border-teal-600 bg-teal-50 dark:bg-teal-950' : 'border-slate-200 bg-white hover:border-teal-400 dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
-              <span className="flex items-baseline gap-2">
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{LEVEL_SHORT[l]}</span>
-                <span className="font-bold">{LEVEL_LABEL[l]}</span>
-                {level === l && <span className="ml-auto text-xs font-bold text-teal-700 dark:text-teal-300">選択中</span>}
-              </span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">{LEVEL_DESC[l]}</span>
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{LEVEL_SHORT[l]}</span>
+              <span className="font-bold sm:text-lg">{LEVEL_LABEL[l]}</span>
+              <span className="order-last basis-full text-xs text-slate-500 sm:order-none sm:basis-auto sm:text-sm dark:text-slate-400">{LEVEL_DESC[l]}</span>
+              {level === l && <span className="ml-auto text-xs font-bold text-teal-700 sm:text-sm dark:text-teal-300">選択中</span>}
             </button>
           ))}
         </div>
@@ -109,7 +107,7 @@ function ToolLink({ to, icon: Icon, title, sub }: { to: string; icon: LucideIcon
       <Icon className="h-6 w-6 shrink-0 text-teal-700 dark:text-teal-300" />
       <span className="min-w-0 flex-1">
         <span className="block font-bold">{title}</span>
-        <span className="block text-xs text-slate-500 dark:text-slate-400">{sub}</span>
+        <span className="block text-xs text-slate-500 sm:text-sm dark:text-slate-400">{sub}</span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
     </Link>
@@ -119,8 +117,8 @@ function ToolLink({ to, icon: Icon, title, sub }: { to: string; icon: LucideIcon
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-      <div className="text-lg font-bold sm:text-xl">{value}</div>
-      <div className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">{label}</div>
+      <div className="text-lg font-bold tabular-nums sm:text-xl lg:text-2xl">{value}</div>
+      <div className="text-[11px] text-slate-500 sm:text-xs lg:text-sm dark:text-slate-400">{label}</div>
     </div>
   )
 }

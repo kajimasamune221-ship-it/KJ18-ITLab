@@ -23,7 +23,7 @@ export default function ChaptersPage() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <h1 className="text-xl font-bold">章一覧</h1>
+        <h1 className="text-xl font-bold lg:text-2xl">章一覧</h1>
         <div role="group" aria-label="目標レベル" className="flex flex-wrap gap-2">
           {LEVELS.map((l) => (
             <button
@@ -41,7 +41,7 @@ export default function ChaptersPage() {
             </button>
           ))}
         </div>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-slate-600 sm:text-base dark:text-slate-400">
           {LEVEL_LABEL[level]}の範囲は <span className="font-bold text-slate-900 dark:text-slate-100">{inScope.length}章・{levelLessons.length}レッスン</span>
           （学習済み {doneCount}）
         </p>
@@ -80,7 +80,7 @@ export default function ChaptersPage() {
         </details>
       )}
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
         ※ 大分類・中分類はシラバス案（Ver.0.1）の体系です。小分類は、中分類15・16・17・18・23 以外は確認できていないため仮置きです（シラバスの改訂に合わせて更新します）。
       </p>
     </div>
@@ -92,9 +92,9 @@ function ChapterCard({ chu, level, done, outOfScope = false }: { chu: Chubunrui;
   const lessons = lessonsOf(chu.no).filter((l) => outOfScope || l.levels.includes(level))
   const test = chapterTestOf(chu.no)
   return (
-    <li className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+    <li className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">
+        <h3 className="font-bold sm:text-lg">
           <span className="mr-1 text-sm text-slate-500 dark:text-slate-400">中分類{chu.no}</span>
           {chu.name}
         </h3>
@@ -108,9 +108,9 @@ function ChapterCard({ chu, level, done, outOfScope = false }: { chu: Chubunrui;
           {lessons.map((l) => (
             <li key={l.id}>
               <Link to={`/lesson/${l.id}`} className={`flex items-center gap-3 py-2.5 hover:text-teal-700 ${outOfScope ? 'opacity-60' : ''}`}>
-                <span className="w-10 shrink-0 text-xs text-slate-500 dark:text-slate-400">小{l.ref.shobunrui}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px]">{l.title}</span>
+                <span className="w-10 shrink-0 text-xs text-slate-500 sm:text-sm dark:text-slate-400">小{l.ref.shobunrui}</span>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <span className="text-[15px] sm:text-base">{l.title}</span>
                   <LevelBadges levels={l.levels} compact />
                 </span>
                 {done.has(l.id) && <CheckCircle2 aria-label="学習済み" className="h-5 w-5 shrink-0 text-green-600" />}
@@ -122,7 +122,7 @@ function ChapterCard({ chu, level, done, outOfScope = false }: { chu: Chubunrui;
       {test && (
         <Link
           to={`/quiz/test/${test.id}`}
-          className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 font-bold text-white hover:bg-teal-800"
+          className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 font-bold text-white hover:bg-teal-800 sm:w-fit sm:px-6"
         >
           <ClipboardCheck className="h-5 w-5" />
           {test.title}（{test.questionIds.length}問）

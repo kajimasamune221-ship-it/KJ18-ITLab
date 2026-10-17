@@ -15,12 +15,14 @@ export default function TracerPage() {
           IPA の擬似言語を1行ずつ実行し、変数の値の変化を追えます（配列の添字は1から）。「編集」で自分のプログラムも試せます。
         </p>
       </div>
-      <label className="flex flex-col gap-1 text-sm">
-        見本
+      {/* 見本の切り替え。広い画面では「見本」と選択欄を1行にし、選択欄は読みやすい幅に抑える
+          （トレーサのコード・操作ボタン・変数の表が画面の高さに収まるよう、縦の場所を取りすぎない） */}
+      <label className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-3">
+        <span className="shrink-0">見本</span>
         <select
           value={sample.id}
           onChange={(e) => setParams({ sample: e.target.value }, { replace: true })}
-          className="rounded-lg border border-slate-300 bg-white px-2 py-2 dark:border-slate-600 dark:bg-slate-800"
+          className="min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 sm:w-full sm:max-w-md dark:border-slate-600 dark:bg-slate-800"
         >
           {TRACER_SAMPLES.map((s) => (
             <option key={s.id} value={s.id}>
@@ -30,7 +32,7 @@ export default function TracerPage() {
         </select>
       </label>
       <PseudoTracer key={sample.id} code={sample.code} call={sample.call} editable />
-      <details className="rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+      <details className="rounded-xl border border-slate-200 bg-white p-3 text-sm sm:px-4 dark:border-slate-700 dark:bg-slate-900">
         <summary className="cursor-pointer font-bold">使える書き方</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>

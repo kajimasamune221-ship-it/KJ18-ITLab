@@ -75,14 +75,15 @@ function LongformRun({ g }: { g: { id: string; title: string; qs: Question[] } }
           長文演習
         </Link>
       </p>
-      <h1 className="text-lg font-bold">{g.title}</h1>
-      <p className={`flex items-center gap-1 text-sm tabular-nums ${sec > target ? 'text-red-700 dark:text-red-300' : 'text-slate-600 dark:text-slate-400'}`} role="timer">
+      <h1 className="text-lg font-bold sm:text-xl">{g.title}</h1>
+      <p className={`flex items-center gap-1 text-sm tabular-nums sm:text-base ${sec > target ? 'text-red-700 dark:text-red-300' : 'text-slate-600 dark:text-slate-400'}`} role="timer">
         <Timer className="h-4 w-4" />
         経過 {fmt(sec)}／目安 {fmt(target)}
       </p>
-      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950">
+      {/* 本文の文字は、広い画面では設問と同じ基準の大きさにする（15px のままだと小さく見える） */}
+      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-6 dark:border-slate-700 dark:bg-slate-950">
         <p className="mb-2 text-sm font-bold text-slate-600 dark:text-slate-300">本文</p>
-        <Markdown md={g.qs[0].passage ?? ''} className="text-[15px]" />
+        <Markdown md={g.qs[0].passage ?? ''} className="text-[15px] sm:text-base" />
       </section>
       {g.qs.map((q, i) => (
         <QuestionCard
@@ -96,7 +97,7 @@ function LongformRun({ g }: { g: { id: string; title: string; qs: Question[] } }
         />
       ))}
       {finished && (
-        <p className="rounded-xl bg-white p-4 text-center font-bold dark:bg-slate-900">
+        <p className="rounded-xl bg-white p-4 text-center font-bold sm:text-lg dark:bg-slate-900">
           {Object.values(done).filter(Boolean).length} / {g.qs.length} 問正解・所要 {fmt(sec)}
         </p>
       )}

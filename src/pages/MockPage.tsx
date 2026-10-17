@@ -21,6 +21,7 @@ import Markdown from '../components/Markdown'
 import CodeView from '../components/CodeView'
 import FigureView from '../components/FigureView'
 import QuestionCard from '../components/QuestionCard'
+import { CONTAINER } from '../components/Layout'
 import NotFoundPage from './NotFoundPage'
 
 /** /mock・/mock/run・/mock/result/:id をまとめて受け持つ */
@@ -95,18 +96,31 @@ function MockHome() {
           const n = poolOf(m.mode, QUESTIONS).length
           const short = n < m.count
           return (
-            <li key={m.mode} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <div className="flex items-start gap-3">
-                <Timer className="mt-0.5 h-6 w-6 shrink-0 text-teal-700 dark:text-teal-300" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold">{m.label}</p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">{m.sub}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    出題できる問題：{n}問{short && `（${m.count}問に足りないため、ある分だけで実施）`}
-                  </p>
+            <li key={m.mode} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 sm:px-5">
+              {/* 広い画面では「この形式で受ける」をバーの右端に置く（ボタンを画面幅いっぱいに間延びさせない） */}
+              <div className="sm:flex sm:items-center sm:gap-4">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <Timer className="mt-0.5 h-6 w-6 shrink-0 text-teal-700 dark:text-teal-300" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold sm:text-lg">{m.label}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{m.sub}</p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      出題できる問題：{n}問{short && `（${m.count}問に足りないため、ある分だけで実施）`}
+                    </p>
+                  </div>
                 </div>
+                {confirmMode !== m.mode && (
+                  <button
+                    type="button"
+                    disabled={n === 0}
+                    onClick={() => setConfirmMode(m.mode)}
+                    className="mt-3 w-full rounded-xl border-2 border-teal-700 px-4 py-2 font-bold text-teal-800 disabled:opacity-40 dark:text-teal-300 sm:mt-0 sm:w-auto sm:shrink-0 sm:px-6"
+                  >
+                    この形式で受ける
+                  </button>
+                )}
               </div>
-              {confirmMode === m.mode ? (
+              {confirmMode === m.mode && (
                 <div className="mt-3 rounded-xl bg-slate-100 p-3 text-sm dark:bg-slate-800">
                   <p>
                     {Math.min(n, m.count)}問・{m.minutes}分で始めます。{session ? '解答途中の模擬試験は破棄されます。' : ''}
@@ -120,15 +134,6 @@ function MockHome() {
                     </button>
                   </div>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={n === 0}
-                  onClick={() => setConfirmMode(m.mode)}
-                  className="mt-3 w-full rounded-xl border-2 border-teal-700 px-4 py-2 font-bold text-teal-800 disabled:opacity-40 dark:text-teal-300"
-                >
-                  この形式で受ける
-                </button>
               )}
             </li>
           )
@@ -263,47 +268,52 @@ function MockRun() {
 
   return (
     <div className="space-y-4">
-      {/* 上部の帯：残り時間・進み具合・一覧・終了 */}
-      <div className="sticky top-14 z-30 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 dark:border-slate-700 dark:bg-slate-900/95">
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-bold">{def.label}</span>
+      {/* 上部の帯：残り時間・進み具合・一覧・終了。
+          スマホは2段（形式名・残り時間／問番号・一覧・終了）、広い画面では1行にまとめる */}
+      <div className="sticky top-14 z-30 -mx-4 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur sm:top-16 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 dark:border-slate-700 dark:bg-slate-900/95">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-x-4">
+          <span className="order-1 min-w-0 flex-1 truncate text-sm font-bold sm:flex-none sm:text-base">{def.label}</span>
           <span
-            className={`flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-sm font-bold tabular-nums ${lowTime ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' : 'bg-slate-100 dark:bg-slate-800'}`}
+            className={`order-2 flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-sm font-bold tabular-nums sm:order-4 sm:ml-auto sm:px-3 sm:text-base lg:text-lg ${lowTime ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200' : 'bg-slate-100 dark:bg-slate-800'}`}
             role="timer"
             aria-label={`残り時間 ${formatRemain(remain)}`}
           >
-            <Timer className="h-4 w-4" />
+            <Timer className="h-4 w-4 sm:h-5 sm:w-5" />
             {formatRemain(remain)}
           </span>
-        </div>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-sm tabular-nums">
-            問{session.current + 1} / {questions.length}
+          <span className="order-3 basis-full sm:hidden" aria-hidden />
+          <span className="order-4 flex items-baseline gap-2 sm:order-2">
+            <span className="text-sm tabular-nums sm:text-base">
+              問{session.current + 1} / {questions.length}
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">（解答済 {answeredCount}）</span>
           </span>
-          <span className="text-xs text-slate-500 dark:text-slate-400">（解答済 {answeredCount}）</span>
-          <button
-            type="button"
-            onClick={() => setPanel((p) => !p)}
-            aria-expanded={panel}
-            className="ml-auto flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-sm dark:border-slate-600"
-          >
-            <LayoutGrid className="h-4 w-4" />
-            問題一覧
-          </button>
-          <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-white dark:bg-slate-200 dark:text-slate-900">
-            終了
-          </button>
+          <span className="order-5 ml-auto flex items-center gap-2 sm:ml-0">
+            <button
+              type="button"
+              onClick={() => setPanel((p) => !p)}
+              aria-expanded={panel}
+              className="flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 text-sm sm:px-3 sm:py-1.5 dark:border-slate-600"
+            >
+              <LayoutGrid className="h-4 w-4" />
+              問題一覧
+            </button>
+            <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-white sm:px-4 sm:py-1.5 dark:bg-slate-200 dark:text-slate-900">
+              終了
+            </button>
+          </span>
         </div>
       </div>
 
       {panel && (
-        <section ref={panelRef} aria-label="問題一覧" className="scroll-mt-32 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+        <section ref={panelRef} aria-label="問題一覧" className="scroll-mt-40 rounded-2xl border border-slate-200 bg-white p-3 sm:scroll-mt-36 sm:p-4 dark:border-slate-700 dark:bg-slate-900">
           <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span>■ 解答済</span>
             <span>□ 未解答</span>
             <span>⚑ 見直し</span>
           </p>
-          <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
+          {/* 番号のタイル。広い画面では1行20個にして、タイルが横に間延びしないようにする */}
+          <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-20 lg:gap-2">
             {questions.map((x, i) => {
               const done = session.answers[x.id] !== undefined
               const fl = session.flags.includes(x.id)
@@ -313,7 +323,7 @@ function MockRun() {
                   type="button"
                   onClick={() => go(i)}
                   aria-label={`問${i + 1}${done ? ' 解答済' : ' 未解答'}${fl ? ' 見直し' : ''}`}
-                  className={`relative h-10 rounded-lg border text-sm tabular-nums ${
+                  className={`relative h-10 rounded-lg border text-sm tabular-nums lg:h-11 ${
                     i === session.current ? 'ring-2 ring-teal-600' : ''
                   } ${done ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 dark:border-slate-600'}`}
                 >
@@ -331,18 +341,21 @@ function MockRun() {
           role="dialog"
           aria-modal="true"
           aria-label="終了の確認"
-          className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-slate-800 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-300 dark:bg-slate-900"
+          className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-slate-800 bg-white py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:py-5 dark:border-slate-300 dark:bg-slate-900"
         >
-          <div className="mx-auto w-full max-w-6xl sm:px-2 lg:px-4 2xl:max-w-7xl">
-            <p className="font-bold">試験を終了して採点しますか？</p>
-            <p className="mt-1 text-sm">
-              未解答 {questions.length - answeredCount}問・見直し {session.flags.length}問
-            </p>
-            <div className="mt-3 flex gap-2">
-              <button type="button" autoFocus onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
+          {/* 本文と同じ幅・同じ左端にそろえる。広い画面では文とボタンを1行に並べる */}
+          <div className={`${CONTAINER} sm:flex sm:items-center sm:gap-6`}>
+            <div className="min-w-0 sm:flex-1">
+              <p className="font-bold sm:text-lg">試験を終了して採点しますか？</p>
+              <p className="mt-1 text-sm">
+                未解答 {questions.length - answeredCount}問・見直し {session.flags.length}問
+              </p>
+            </div>
+            <div className="mt-3 flex gap-2 sm:mt-0 sm:shrink-0">
+              <button type="button" autoFocus onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white sm:px-5 sm:py-2.5">
                 終了して採点
               </button>
-              <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
+              <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-xl border border-slate-300 px-4 py-2 sm:px-5 sm:py-2.5 dark:border-slate-600">
                 戻る
               </button>
             </div>
@@ -398,7 +411,7 @@ function ExamQuestion({ q, no, answer, onAnswer }: { q: Question; no: number; an
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-900">
       <p className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">問{no}</p>
-      {q.passage && <Markdown md={q.passage} className="mb-3 rounded-xl bg-slate-50 p-3 text-[15px] dark:bg-slate-950" />}
+      {q.passage && <Markdown md={q.passage} className="mb-3 rounded-xl bg-slate-50 p-3 text-[15px] sm:p-4 sm:text-base dark:bg-slate-950" />}
       <Markdown md={q.stem} className="text-[15px] sm:text-base" />
       {q.program && (
         <div className="mt-3">
@@ -445,7 +458,7 @@ function ExamQuestion({ q, no, answer, onAnswer }: { q: Question; no: number; an
             }}
             aria-label="解答"
             placeholder="答えを入力"
-            className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 font-mono text-lg dark:border-slate-600 dark:bg-slate-800"
+            className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 font-mono text-lg sm:max-w-md dark:border-slate-600 dark:bg-slate-800"
           />
         </div>
       )}
@@ -488,11 +501,11 @@ function MockResultView({ id }: { id: string }) {
         <p className="text-xs text-slate-500 dark:text-slate-400">{new Date(r.finishedAt).toLocaleString('ja-JP')}</p>
       </div>
       <section className="rounded-2xl bg-white p-5 text-center dark:bg-slate-900">
-        <p className="text-4xl font-bold tabular-nums">
-          {correct.size} <span className="text-xl text-slate-500 dark:text-slate-400">/ {total}</span>
+        <p className="text-4xl font-bold tabular-nums sm:text-5xl">
+          {correct.size} <span className="text-xl text-slate-500 sm:text-2xl dark:text-slate-400">/ {total}</span>
         </p>
-        <p className="mt-1 text-sm">正答率 {Math.round(rate * 100)}%</p>
-        <p className={`mt-2 text-sm font-bold ${rate >= def.passRate ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'}`}>
+        <p className="mt-1 text-sm sm:text-base">正答率 {Math.round(rate * 100)}%</p>
+        <p className={`mt-2 text-sm font-bold sm:text-base ${rate >= def.passRate ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'}`}>
           {rate >= def.passRate
             ? '合格の目安（6割）に届いています'
             : rate >= def.passRate - 0.1
@@ -509,15 +522,16 @@ function MockResultView({ id }: { id: string }) {
       {byDai.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">分野別</h2>
+          {/* スマホは「分野名・値」の下に棒、広い画面では「分野名｜棒｜値」の1行（値が分野名から遠く離れないように） */}
           {byDai.map(({ d, n, c }) => (
-            <div key={d.no} className="rounded-xl bg-white p-3 dark:bg-slate-900">
-              <div className="flex justify-between text-sm">
-                <span>{d.name}</span>
-                <span className="tabular-nums">
+            <div key={d.no} className="rounded-xl bg-white p-3 text-sm dark:bg-slate-900 sm:flex sm:items-center sm:gap-4 sm:px-4">
+              <div className="flex justify-between gap-2 sm:contents">
+                <span className="min-w-0 truncate sm:w-72 sm:shrink-0">{d.name}</span>
+                <span className="shrink-0 tabular-nums sm:order-last sm:w-32 sm:text-right">
                   {c}/{n}（{Math.round((c / n) * 100)}%）
                 </span>
               </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 sm:mt-0 sm:flex-1" aria-hidden>
                 <div className="h-full rounded-full bg-teal-600" style={{ width: `${(c / n) * 100}%` }} />
               </div>
             </div>

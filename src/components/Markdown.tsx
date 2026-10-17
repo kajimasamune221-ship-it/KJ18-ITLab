@@ -58,14 +58,16 @@ function renderBlock(block: string): ReactNode {
     const hasHeader = rows.length >= 2 && rows[1].every((c) => /^:?-{2,}:?$/.test(c))
     const head = hasHeader ? rows[0] : null
     const body = hasHeader ? rows.slice(2) : rows
+    // スマホでは幅いっぱい。広い画面では列が広がりすぎて値が離れないよう、中身に合わせた幅にする
+    // （小さな表が小さくなりすぎないよう最小幅は持たせ、長い文の表は幅いっぱいまで広がって折り返す）
     return (
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full border-collapse text-sm sm:w-auto sm:min-w-[min(100%,36rem)] lg:text-[0.95rem]">
           {head && (
             <thead>
               <tr>
                 {head.map((c, i) => (
-                  <th key={i} className="border border-slate-300 bg-slate-100 px-2 py-1 text-left font-semibold dark:border-slate-600 dark:bg-slate-800">
+                  <th key={i} className="border border-slate-300 bg-slate-100 px-2 py-1 text-left font-semibold sm:px-3 sm:py-1.5 dark:border-slate-600 dark:bg-slate-800">
                     {inline(c)}
                   </th>
                 ))}
@@ -76,7 +78,7 @@ function renderBlock(block: string): ReactNode {
             {body.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (
-                  <td key={j} className="border border-slate-300 px-2 py-1 align-top dark:border-slate-600">
+                  <td key={j} className="border border-slate-300 px-2 py-1 align-top sm:px-3 sm:py-1.5 dark:border-slate-600">
                     {inline(c)}
                   </td>
                 ))}

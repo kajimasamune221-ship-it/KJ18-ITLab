@@ -79,7 +79,7 @@ export default function QuizPage() {
     const correct = questions.filter((x) => results[x.id]).length
     return (
       <div className="space-y-5">
-        <h1 className="text-lg font-bold">{set.title}</h1>
+        <h1 className="text-lg font-bold lg:text-xl">{set.title}</h1>
         <div className="rounded-2xl bg-white p-6 text-center dark:bg-slate-900">
           <p className="text-sm text-slate-500 dark:text-slate-400">結果</p>
           <p className="text-4xl font-bold">
@@ -90,7 +90,7 @@ export default function QuizPage() {
         </div>
         <ol className="space-y-2">
           {questions.map((x, i) => (
-            <li key={x.id} className="flex items-start gap-2 rounded-xl bg-white p-3 text-sm dark:bg-slate-900">
+            <li key={x.id} className="flex items-start gap-2 rounded-xl bg-white p-3 text-sm sm:px-4 sm:text-[0.95rem] dark:bg-slate-900">
               {results[x.id] ? (
                 <CheckCircle2 aria-label="正解" className="h-5 w-5 shrink-0 text-green-600" />
               ) : (
@@ -123,12 +123,12 @@ export default function QuizPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-base font-bold sm:text-lg">{set.title}</h1>
+        <h1 className="text-base font-bold sm:text-lg lg:text-xl">{set.title}</h1>
         <div className="mt-2 flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index + 1}>
             <div className="h-full bg-teal-600 transition-all" style={{ width: `${((index + (answered ? 1 : 0)) / questions.length) * 100}%` }} />
           </div>
-          <span className="text-sm text-slate-500 dark:text-slate-400">
+          <span className="text-sm text-slate-500 tabular-nums sm:text-base dark:text-slate-400">
             {index + 1}/{questions.length}
           </span>
         </div>

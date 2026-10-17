@@ -42,15 +42,15 @@ export default function GlossaryPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold">用語辞典</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">レッスンに出てくる用語 {entries.length}語。用語からレッスンに戻れます。</p>
+        <h1 className="text-xl font-bold lg:text-2xl">用語辞典</h1>
+        <p className="mt-1 text-sm text-slate-600 sm:text-base dark:text-slate-400">レッスンに出てくる用語 {entries.length}語。用語からレッスンに戻れます。</p>
       </div>
       <div className="space-y-2">
-        <label className="flex items-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 focus-within:border-teal-600 dark:border-slate-600 dark:bg-slate-900">
+        <label className="flex max-w-2xl items-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 focus-within:border-teal-600 dark:border-slate-600 dark:bg-slate-900">
           <Search className="h-5 w-5 text-slate-500 dark:text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="用語・読み・英語・説明で検索" aria-label="用語を検索" className="min-w-0 flex-1 bg-transparent outline-none" />
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex w-fit items-center gap-2 text-sm sm:text-base">
           <input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} />
           新制度で追加された用語だけ
         </label>
@@ -58,15 +58,15 @@ export default function GlossaryPage() {
       <p className="text-sm text-slate-500 dark:text-slate-400">{shown.length}件</p>
       <ul className="space-y-2">
         {shown.map((e) => (
-          <li key={e.term} className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+          <li key={e.term} className="rounded-xl border border-slate-200 bg-white p-3 sm:px-5 sm:py-4 dark:border-slate-700 dark:bg-slate-900">
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-bold">{e.term}</span>
-              {e.reading && <span className="text-xs text-slate-500 dark:text-slate-400">{e.reading}</span>}
-              {e.en && <span className="text-xs text-slate-500 dark:text-slate-400">{e.en}</span>}
+              <span className="font-bold sm:text-lg">{e.term}</span>
+              {e.reading && <span className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">{e.reading}</span>}
+              {e.en && <span className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">{e.en}</span>}
               {e.isNew && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200">新制度で追加</span>}
             </p>
-            <p className="mt-1 text-sm leading-relaxed">{e.desc}</p>
-            <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
+            <p className="mt-1 text-sm leading-relaxed lg:text-base">{e.desc}</p>
+            <p className="mt-1 flex flex-wrap gap-x-4 text-xs sm:text-sm">
               {e.lessons.map((l) => (
                 <Link key={l.id} to={`/lesson/${l.id}#term-${encodeURIComponent(e.term)}`} className="text-teal-700 hover:underline dark:text-teal-300">
                   → {l.title}

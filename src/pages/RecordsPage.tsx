@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Download, Upload } from 'lucide-react'
 import { QUESTIONS } from '../lib/data'
@@ -59,7 +59,8 @@ export default function RecordsPage() {
     <div className="space-y-6">
       <h1 className="text-xl font-bold">学習記録</h1>
 
-      <section className="grid grid-cols-3 gap-2 text-center">
+      {/* 数字のタイル（1行に収まる小さな部品なので横に並べる） */}
+      <section className="grid grid-cols-3 gap-2 text-center sm:gap-3">
         <Tile label="解いた問題" value={`${answeredQs.length}`} />
         <Tile label="今週の学習" value={formatMin(weekSec)} />
         <Tile label="累計の学習" value={formatMin(totalSec)} />
@@ -69,13 +70,19 @@ export default function RecordsPage() {
         <h2 id="radar-h" className="font-bold">分野別の正答率</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">大分類ごと。各問題の直近の解答で数えます。</p>
         <Radar stats={byDai} />
+        {/* 広い画面では分野名と値のあいだに棒を置き、値が分野名から遠く離れて見えないようにする */}
         <table className="mt-2 w-full text-sm">
           <caption className="sr-only">大分類ごとの正答率</caption>
           <tbody>
             {byDai.map((s) => (
               <tr key={s.key} className="border-t border-slate-100 dark:border-slate-800">
-                <th className="py-1.5 text-left font-normal">{s.label}</th>
-                <td className="py-1.5 text-right tabular-nums">{s.answered ? `${Math.round((s.correct / s.answered) * 100)}%` : '—'}</td>
+                <th className="py-1.5 pr-3 text-left font-normal sm:w-72 sm:whitespace-nowrap">{s.label}</th>
+                <td className="hidden py-1.5 pr-4 sm:table-cell" aria-hidden>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    {s.answered > 0 && <div className="h-full rounded-full bg-teal-600" style={{ width: `${(s.correct / s.answered) * 100}%` }} />}
+                  </div>
+                </td>
+                <td className="py-1.5 text-right tabular-nums sm:w-16">{s.answered ? `${Math.round((s.correct / s.answered) * 100)}%` : '—'}</td>
                 <td className="w-20 py-1.5 text-right text-xs text-slate-500 dark:text-slate-400 tabular-nums">{s.answered}問</td>
               </tr>
             ))}
@@ -87,17 +94,7 @@ export default function RecordsPage() {
         <section className="space-y-2">
           <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">中分類別</h2>
           {byChu.map((s) => (
-            <div key={s.key} className="rounded-xl bg-white p-3 dark:bg-slate-900">
-              <div className="flex justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate">{s.label}</span>
-                <span className="shrink-0 tabular-nums">
-                  {Math.round((s.correct / s.answered) * 100)}%（{s.correct}/{s.answered}）
-                </span>
-              </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-teal-600" style={{ width: `${(s.correct / s.answered) * 100}%` }} />
-              </div>
-            </div>
+            <RateBar key={s.key} label={s.label} rate={s.correct / s.answered} value={`${Math.round((s.correct / s.answered) * 100)}%（${s.correct}/${s.answered}）`} />
           ))}
         </section>
       )}
@@ -180,32 +177,63 @@ function formatMin(sec: number): string {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-      <div className="text-lg font-bold">{value}</div>
-      <div className="text-[11px] text-slate-500 dark:text-slate-400">{label}</div>
+    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900 sm:p-4">
+      <div className="text-lg font-bold tabular-nums sm:text-2xl">{value}</div>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">{label}</div>
+    </div>
+  )
+}
+
+/**
+ * 正答率の横長のバー。スマホでは「名前・値」の行の下に棒、
+ * 広い画面では「名前｜棒｜値」の1行にして、値が名前から遠く離れないようにする
+ */
+function RateBar({ label, rate, value }: { label: string; rate: number; value: string }) {
+  return (
+    <div className="rounded-xl bg-white p-3 text-sm dark:bg-slate-900 sm:flex sm:items-center sm:gap-4 sm:px-4">
+      <div className="flex justify-between gap-2 sm:contents">
+        <span className="min-w-0 truncate sm:w-72 sm:shrink-0">{label}</span>
+        <span className="shrink-0 tabular-nums sm:order-last sm:w-32 sm:text-right">{value}</span>
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 sm:mt-0 sm:flex-1" aria-hidden>
+        <div className="h-full rounded-full bg-teal-600" style={{ width: `${rate * 100}%` }} />
+      </div>
     </div>
   )
 }
 
 /**
  * レーダーチャート（単一系列なので凡例なし）。目盛りは 25% 刻みの細い線、
- * 値は 2px の線と薄い塗り、頂点に 8px の点（surface の縁取り）。解答 0 の軸は「—」
+ * 値は 2px の線と薄い塗り、頂点に 8px の点（surface の縁取り）。解答 0 の軸は「—」。
+ * 広い画面では図を大きくして（最大 2xl 幅）、分野名を読みやすくする
  */
 function Radar({ stats }: { stats: Stat[] }) {
   const [hover, setHover] = useState<number | null>(null)
-  const W = 520
+  const W = 500
   const H = 380
   const cx = W / 2
   const cy = H / 2 + 8
-  const R = 112
+  const R = 128
   const n = stats.length
   const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n
   const pt = (i: number, r: number) => [cx + Math.cos(angle(i)) * r, cy + Math.sin(angle(i)) * r] as const
   const rate = (s: Stat) => (s.answered ? s.correct / s.answered : 0)
   const poly = stats.map((s, i) => pt(i, R * rate(s)).join(',')).join(' ')
+  // 目盛りの数字は、真下に近い2本の軸のあいだに置く（上の軸の分野名・値と重ならないように）
+  const k = Math.round(n / 2 - 0.5)
+  const scaleAngle = -Math.PI / 2 + (2 * Math.PI * (k + 0.5)) / n
+  const scalePt = (f: number) => {
+    const d = R * f * Math.cos(Math.PI / n) - 4
+    return [cx + Math.cos(scaleAngle) * d, cy + Math.sin(scaleAngle) * d] as const
+  }
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto mt-2 block h-auto w-full max-w-md" role="img" aria-label="大分類ごとの正答率のレーダーチャート（数値は下の表）">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="mx-auto mt-2 block h-auto w-full max-w-md sm:max-w-lg lg:max-w-xl 2xl:max-w-2xl"
+      role="img"
+      aria-label="大分類ごとの正答率のレーダーチャート（数値は下の表）"
+    >
       {[0.25, 0.5, 0.75, 1].map((f) => (
         <polygon key={f} points={stats.map((_, i) => pt(i, R * f).join(',')).join(' ')} fill="none" stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
       ))}
@@ -213,12 +241,14 @@ function Radar({ stats }: { stats: Stat[] }) {
         const [x, y] = pt(i, R)
         return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--fig-line)" strokeOpacity={0.45} strokeWidth={1} />
       })}
-      <text x={cx + 4} y={cy - R * 0.5 - 3} fontSize={10} fill="var(--fig-muted)">
-        50%
-      </text>
-      <text x={cx + 4} y={cy - R - 3} fontSize={10} fill="var(--fig-muted)">
-        100%
-      </text>
+      {[0.5, 1].map((f) => {
+        const [x, y] = scalePt(f)
+        return (
+          <text key={f} x={x} y={y} textAnchor="middle" fontSize={10.5} fill="var(--fig-muted)">
+            {f * 100}%
+          </text>
+        )
+      })}
       <polygon points={poly} fill="var(--fig-accent)" fillOpacity={0.12} stroke="var(--fig-accent)" strokeWidth={2} strokeLinejoin="round" />
       {stats.map((s, i) => {
         const [x, y] = pt(i, R * rate(s))
@@ -226,19 +256,20 @@ function Radar({ stats }: { stats: Stat[] }) {
         const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'
         // 長い分野名は「・」で2行に分ける（左右で切れないように）
         const lines = s.label.length > 6 && s.label.includes('・') ? [s.label.slice(0, s.label.indexOf('・') + 1), s.label.slice(s.label.indexOf('・') + 1)] : [s.label]
-        const ly = ly0 + (ly0 < cy - R * 0.5 ? -(lines.length - 1) * 13 : 0)
+        const lh = 15
+        const ly = ly0 + (ly0 < cy - R * 0.5 ? -(lines.length - 1) * lh : 0)
         return (
           <g key={s.key} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}>
             <circle cx={x} cy={y} r={14} fill="transparent" />
             <circle cx={x} cy={y} r={4.5} fill="var(--fig-accent)" stroke="var(--fig-bg)" strokeWidth={2} />
-            <text x={lx} y={ly} textAnchor={anchor} fontSize={12} fill="var(--fig-fg)">
-              {lines.map((t, k) => (
-                <tspan key={k} x={lx} dy={k === 0 ? 0 : 14}>
+            <text x={lx} y={ly} textAnchor={anchor} fontSize={13} fill="var(--fig-fg)">
+              {lines.map((t, j) => (
+                <tspan key={j} x={lx} dy={j === 0 ? 0 : lh}>
                   {t}
                 </tspan>
               ))}
             </text>
-            <text x={lx} y={ly + 14 * lines.length} textAnchor={anchor} fontSize={11} fill="var(--fig-muted)">
+            <text x={lx} y={ly + lh * lines.length} textAnchor={anchor} fontSize={12} fill="var(--fig-muted)">
               {s.answered ? `${Math.round(rate(s) * 100)}%` : '—'}
             </text>
             <title>{`${s.label}：${s.answered ? `${Math.round(rate(s) * 100)}%（${s.correct}/${s.answered}問）` : 'まだ解いていない'}`}</title>
@@ -247,8 +278,8 @@ function Radar({ stats }: { stats: Stat[] }) {
       })}
       {hover !== null && stats[hover] && (
         <g pointerEvents="none">
-          <rect x={cx - 80} y={4} width={160} height={22} rx={6} fill="var(--fig-panel)" stroke="var(--fig-line)" />
-          <text x={cx} y={19} textAnchor="middle" fontSize={11} fill="var(--fig-fg)">
+          <rect x={cx - 95} y={4} width={190} height={24} rx={6} fill="var(--fig-panel)" stroke="var(--fig-line)" />
+          <text x={cx} y={20} textAnchor="middle" fontSize={12} fill="var(--fig-fg)">
             {stats[hover].label} {stats[hover].answered ? `${stats[hover].correct}/${stats[hover].answered}問` : '未解答'}
           </text>
         </g>
@@ -257,55 +288,84 @@ function Radar({ stats }: { stats: Stat[] }) {
   )
 }
 
-/** 学習時間の縦棒（単一系列。棒は最大 18px 幅・上端だけ角丸、0 の日は棒なし） */
+/** 親の横幅（CSS px）。図を拡大・縮小せず、文字を実寸で描くために使う */
+function useBoxWidth(fallback: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(fallback)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const w = Math.round(el.clientWidth)
+      if (w > 0) setWidth(w)
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, width] as const
+}
+
+/**
+ * 学習時間の縦棒（単一系列。上端だけ角丸、0 の日は棒なし）。
+ * 枠の横幅に合わせて実寸で描く（拡大して文字が大きくなりすぎない・スマホで小さくなりすぎない）。
+ * 広い画面では高さと棒の幅を増やし、日付を毎日表示する
+ */
 function StudyBars({ days }: { days: { k: string; label: string; sec: number }[] }) {
-  const W = 420
-  const H = 170
-  const left = 30
-  const bottom = 24
+  const [box, W] = useBoxWidth(420)
+  const wide = W >= 640
+  const H = wide ? 250 : 170
+  const fs = wide ? 13 : 11
+  const left = wide ? 40 : 30
+  const bottom = wide ? 30 : 24
   const top = 12
   const max = Math.max(30 * 60, ...days.map((d) => d.sec))
   const maxMin = Math.ceil(max / 60 / 30) * 30
   const plotH = H - bottom - top
   const band = (W - left - 8) / days.length
-  const bw = Math.min(18, band - 4)
+  const bw = Math.max(4, Math.min(wide ? 40 : 18, band - 6))
+  const everyDay = band >= fs * 4
   const y = (min: number) => top + plotH - (min / maxMin) * plotH
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 block h-auto w-full" role="img" aria-label="直近14日の学習時間（分）">
-      {[0, maxMin / 2, maxMin].map((m) => (
-        <g key={m}>
-          <line x1={left} x2={W - 4} y1={y(m)} y2={y(m)} stroke="var(--fig-line)" strokeOpacity={0.4} strokeWidth={1} />
-          <text x={left - 4} y={y(m) + 3} textAnchor="end" fontSize={10} fill="var(--fig-muted)">
-            {m}
-          </text>
-        </g>
-      ))}
-      {days.map((d, i) => {
-        const m = d.sec / 60
-        const x = left + i * band + (band - bw) / 2
-        const h = (m / maxMin) * plotH
-        const r = Math.min(4, h / 2)
-        return (
-          <g key={d.k}>
-            {h > 0.5 && (
-              <path
-                d={`M${x},${y(0)} V${y(m) + r} Q${x},${y(m)} ${x + r},${y(m)} H${x + bw - r} Q${x + bw},${y(m)} ${x + bw},${y(m) + r} V${y(0)} Z`}
-                fill="var(--fig-accent)"
-              >
-                <title>{`${d.label}：${Math.round(m)}分`}</title>
-              </path>
-            )}
-            <rect x={left + i * band} y={top} width={band} height={plotH} fill="transparent">
-              <title>{`${d.label}：${Math.round(m)}分`}</title>
-            </rect>
-            {(i % 2 === 1 || i === days.length - 1) && (
-              <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize={10} fill="var(--fig-muted)">
-                {d.label}
-              </text>
-            )}
+    <div ref={box} className="mt-2">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block h-auto w-full" role="img" aria-label="直近14日の学習時間（分）">
+        {[0, maxMin / 2, maxMin].map((m) => (
+          <g key={m}>
+            <line x1={left} x2={W - 4} y1={y(m)} y2={y(m)} stroke="var(--fig-line)" strokeOpacity={0.4} strokeWidth={1} />
+            <text x={left - 6} y={y(m) + fs * 0.35} textAnchor="end" fontSize={fs} fill="var(--fig-muted)">
+              {m}
+            </text>
           </g>
-        )
-      })}
-    </svg>
+        ))}
+        {days.map((d, i) => {
+          const m = d.sec / 60
+          const x = left + i * band + (band - bw) / 2
+          const h = (m / maxMin) * plotH
+          const r = Math.min(4, h / 2)
+          return (
+            <g key={d.k}>
+              {h > 0.5 && (
+                <path
+                  d={`M${x},${y(0)} V${y(m) + r} Q${x},${y(m)} ${x + r},${y(m)} H${x + bw - r} Q${x + bw},${y(m)} ${x + bw},${y(m) + r} V${y(0)} Z`}
+                  fill="var(--fig-accent)"
+                >
+                  <title>{`${d.label}：${Math.round(m)}分`}</title>
+                </path>
+              )}
+              <rect x={left + i * band} y={top} width={band} height={plotH} fill="transparent">
+                <title>{`${d.label}：${Math.round(m)}分`}</title>
+              </rect>
+              {(everyDay || i % 2 === 1 || i === days.length - 1) && (
+                <text x={x + bw / 2} y={H - (wide ? 9 : 8)} textAnchor="middle" fontSize={fs} fill="var(--fig-muted)">
+                  {d.label}
+                </text>
+              )}
+            </g>
+          )
+        })}
+      </svg>
+    </div>
   )
 }

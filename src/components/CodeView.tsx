@@ -20,7 +20,7 @@ export default function CodeView({ code, current, errorLine }: { code: string; c
   return (
     <ol
       ref={ref}
-      className="max-h-[28rem] overflow-auto rounded-xl border border-slate-200 bg-slate-50 py-2 font-mono text-[13px] leading-6 sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+      className="max-h-[28rem] overflow-auto rounded-xl border border-slate-200 bg-slate-50 py-2 font-mono text-[13px] leading-6 sm:text-sm lg:text-[0.95rem] lg:leading-7 dark:border-slate-700 dark:bg-slate-950"
       aria-label="プログラム"
     >
       {lines.map((text, i) => {

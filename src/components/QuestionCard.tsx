@@ -52,7 +52,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
       {q.passage && (
         <details open className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
           <summary className="cursor-pointer text-sm font-bold text-slate-600 dark:text-slate-300">本文（事例）</summary>
-          <Markdown md={q.passage} className="mt-2 text-[15px]" />
+          <Markdown md={q.passage} className="mt-2 text-[15px] sm:text-base" />
         </details>
       )}
       <Markdown md={q.stem} className="text-[15px] sm:text-base" />
@@ -92,7 +92,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
                   <span className="min-w-0 flex-1">
                     <Markdown md={c} />
                     {answered && q.choiceNotes?.[i] && (
-                      <span className={`mt-2 block text-sm ${isAns ? 'text-green-800 dark:text-green-300' : 'text-slate-600 dark:text-slate-300'}`}>
+                      <span className={`mt-2 block text-sm lg:text-[0.95rem] ${isAns ? 'text-green-800 dark:text-green-300' : 'text-slate-600 dark:text-slate-300'}`}>
                         {q.choiceNotes[i]}
                       </span>
                     )}
@@ -121,7 +121,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
             inputMode={q.format === 'calc' ? 'decimal' : 'text'}
             aria-label="解答"
             placeholder="答えを入力"
-            className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 font-mono text-lg dark:border-slate-600 dark:bg-slate-800"
+            className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 bg-white px-3 py-2 font-mono text-lg sm:max-w-sm dark:border-slate-600 dark:bg-slate-800"
           />
           <button type="submit" disabled={answered || !input.trim()} className="rounded-xl bg-teal-700 px-5 py-2 font-bold text-white disabled:opacity-40">
             解答する
@@ -174,7 +174,7 @@ export default function QuestionCard({ question: q, label, onAnswered, review }:
               </span>
             )}
           </p>
-          <Markdown md={q.explanation} className="text-sm sm:text-[15px]" />
+          <Markdown md={q.explanation} className="text-sm sm:text-[15px] lg:text-base" />
           {typeof q.source === 'object' && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">出典：{q.source.ipa}</p>}
         </section>
       )}
