@@ -11,7 +11,11 @@ const navItems = [
   { to: '/records', label: '記録', icon: BarChart3, end: false },
 ]
 
-export const CONTAINER = 'mx-auto w-full max-w-3xl px-4 sm:px-6'
+/**
+ * ヘッダーとメインで共通の幅。スマホでは画面いっぱい（左右 16px）、広い画面では横幅をゆったり使う
+ * （KJ17-SPI と同じ。図解が大きく見えるように、最大化したウィンドウでも左右が空きすぎないようにする）
+ */
+export const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 2xl:max-w-7xl'
 
 export default function Layout() {
   const { pathname, hash } = useLocation()
@@ -28,17 +32,17 @@ export default function Layout() {
   }, [pathname, hash])
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+    `flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors lg:px-4 ${
       isActive ? 'bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
     }`
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className={`${CONTAINER} flex h-14 items-center justify-between`}>
+        <div className={`${CONTAINER} flex h-14 items-center justify-between sm:h-16`}>
           <Link to="/" className="flex items-center gap-2">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-8 w-8" />
-            <span className="font-bold tracking-tight">
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-8 w-8 sm:h-9 sm:w-9" />
+            <span className="font-bold tracking-tight sm:text-lg">
               ITLab <span className="hidden text-sm font-normal text-slate-500 dark:text-slate-400 md:inline">IT国家試験 学習ラボ</span>
             </span>
           </Link>
@@ -53,7 +57,7 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className={`${CONTAINER} flex-1 pt-5 pb-24 sm:pb-10`}>
+      <main className={`${CONTAINER} flex-1 pt-5 pb-24 sm:pt-8 sm:pb-12 lg:pb-16`}>
         <Outlet />
       </main>
 

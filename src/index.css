@@ -12,6 +12,12 @@ html {
   -webkit-text-size-adjust: 100%;
   color-scheme: light dark;
 }
+/* 広い画面では横幅を広く使うぶん、文字と余白も一回り大きくする（Tailwind の rem 指定がすべて連動する） */
+@media (min-width: 1024px) {
+  html {
+    font-size: 17px;
+  }
+}
 
 body {
   @apply bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;

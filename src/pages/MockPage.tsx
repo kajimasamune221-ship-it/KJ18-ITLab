@@ -333,17 +333,19 @@ function MockRun() {
           aria-label="終了の確認"
           className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-slate-800 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-300 dark:bg-slate-900"
         >
-          <p className="font-bold">試験を終了して採点しますか？</p>
-          <p className="mt-1 text-sm">
-            未解答 {questions.length - answeredCount}問・見直し {session.flags.length}問
-          </p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" autoFocus onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
-              終了して採点
-            </button>
-            <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
-              戻る
-            </button>
+          <div className="mx-auto w-full max-w-6xl sm:px-2 lg:px-4 2xl:max-w-7xl">
+            <p className="font-bold">試験を終了して採点しますか？</p>
+            <p className="mt-1 text-sm">
+              未解答 {questions.length - answeredCount}問・見直し {session.flags.length}問
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" autoFocus onClick={() => finish(false)} className="rounded-xl bg-teal-700 px-4 py-2 font-bold text-white">
+                終了して採点
+              </button>
+              <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-xl border border-slate-300 px-4 py-2 dark:border-slate-600">
+                戻る
+              </button>
+            </div>
           </div>
         </section>
       )}

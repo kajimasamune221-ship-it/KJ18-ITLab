@@ -40,7 +40,7 @@ export function Svg({ w, h, title, children, minWidth = 560 }: { w: number; h: n
         viewBox={`0 0 ${w} ${h}`}
         role="img"
         aria-label={title}
-        className="block h-auto w-full select-none"
+        className="block h-auto w-full select-none lg:max-h-[calc(100dvh-15rem)]"
         style={{ color: C.fg, minWidth: Math.min(minWidth, w) }}
       >
         <title>{title}</title>
