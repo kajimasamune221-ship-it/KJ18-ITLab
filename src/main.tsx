@@ -1,14 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
-import { registerSW } from 'virtual:pwa-register'
 import { routes } from './App'
 import { QUESTIONS, loadData } from './lib/data'
 import { pruneReviewQueue } from './lib/storage'
+import { setupPWA } from './pwa'
 import './index.css'
 
-// Service Worker を登録（初回表示後に全ファイルをプリキャッシュし、機内モードでも動くようにする）
-registerSW({ immediate: true })
+// Service Worker を登録（初回表示後に全ファイルをプリキャッシュし、機内モードでも動くようにする。更新は解答中を避けて適用する）
+setupPWA()
 
 const root = document.getElementById('root')!
 

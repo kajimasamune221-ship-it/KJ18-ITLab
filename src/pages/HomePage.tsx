@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronRight, Code2, FileText, Images, Library, RotateCcw, Timer, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronRight, Code2, FileText, Images, Library, Plane, RotateCcw, Timer, type LucideIcon } from 'lucide-react'
 import { LESSONS, QUESTIONS } from '../lib/data'
 import { dueReviewIds, getAnswerLog, getCompletedLessons } from '../lib/storage'
 import { LEVELS, LEVEL_LABEL, type Level } from '../lib/types'
 import { useLevel } from '../lib/useLevel'
 import { LEVEL_SHORT } from '../components/LevelBadges'
+import { inAppBrowserName, isIOS, isStandalone } from '../lib/platform'
+import { useOfflineStatus, type OfflineStatus } from '../pwa'
 
 const LEVEL_DESC: Record<Level, string> = {
   IP: '4択 120分・100問',
@@ -14,6 +16,7 @@ const LEVEL_DESC: Record<Level, string> = {
 
 export default function HomePage() {
   const [level, setLevel] = useLevel()
+  const offline = useOfflineStatus()
   const log = getAnswerLog()
   const done = new Set(getCompletedLessons())
   const due = dueReviewIds().length
@@ -31,6 +34,8 @@ export default function HomePage() {
         <h1 className="text-xl font-bold sm:text-2xl lg:text-3xl">IT国家試験 学習ラボ</h1>
         <p className="mt-1 text-sm text-slate-600 sm:text-base dark:text-slate-400">図解とアニメで仕組みをつかみ、試験形式の問題で仕上げる。</p>
       </section>
+
+      <OfflineGuide status={offline} />
 
       <section aria-labelledby="level-h">
         <h2 id="level-h" className="mb-2 text-sm font-bold text-slate-500 dark:text-slate-400">
@@ -120,5 +125,74 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="text-lg font-bold tabular-nums sm:text-xl lg:text-2xl">{value}</div>
       <div className="text-[11px] text-slate-500 sm:text-xs lg:text-sm dark:text-slate-400">{label}</div>
     </div>
+  )
+}
+
+/**
+ * 機内モード（飛行機など電波の無い場所）で使うための案内（KJ17-SPI と同じ）。
+ * 保存データは「端末」ではなく、開いたブラウザ／ホーム画面のアプリごとに別々に持つので、開いている環境に合わせて伝える
+ */
+function OfflineGuide({ status }: { status: OfflineStatus }) {
+  const ios = isIOS()
+  const standalone = isStandalone()
+  const inApp = inAppBrowserName()
+
+  if (status === 'unsupported') {
+    return (
+      <p className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+        このブラウザではオフライン保存が使えません（プライベートブラウズ・シークレットモードでも使えないことがあります）。機内モードで使うには、通常のモードの Chrome や Safari で開いてください。
+      </p>
+    )
+  }
+
+  const notes: string[] = []
+  if (inApp) notes.push(`${inApp} のアプリ内ブラウザで開いています。保存データがアプリに閉じて消えやすいので、Safari や Chrome で開き直してから準備してください。`)
+  if (ios && !standalone)
+    notes.push(
+      'iPhone・iPad は、ホーム画面に追加したアプリと Safari で保存場所が別です。Safari のタブのままだと、しばらく開かないと保存データが消えることもあります。先に「共有」→「ホーム画面に追加」をして、そのアイコンから開いて準備してください（学習記録は「記録」→「書き出す／読み込む」で移せます）。',
+    )
+  const noteList = notes.map((n) => (
+    <p key={n} className="flex items-start gap-2 rounded-lg bg-white/70 px-3 py-2 text-xs text-amber-900 lg:text-sm dark:bg-slate-900/60 dark:text-amber-200">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      {n}
+    </p>
+  ))
+
+  if (status === 'ready') {
+    return (
+      <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:text-base dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+        <p className="flex items-start gap-2 font-bold">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 sm:mt-1" aria-hidden />
+          全レッスン・全問題・図解をこのブラウザに保存済みです。飛行機の中など、Wi-Fi・電波の無い場所でも使えます。
+        </p>
+        <p className="pl-6 text-xs lg:text-sm">
+          機内では、いま開いているのと同じ方法（同じブラウザ・同じホーム画面のアイコン）で開いてください。乗る前にもう一度開いて、右上が「機内モードOK」になっていることを確かめておくと安心です。
+        </p>
+        {noteList}
+      </section>
+    )
+  }
+
+  return (
+    <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:text-base dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      <h2 className="flex items-center gap-1.5 font-bold">
+        <Plane className="h-4 w-4" aria-hidden />
+        飛行機など電波の無い場所で使うには
+      </h2>
+      <ol className="list-decimal space-y-0.5 pl-5">
+        {ios && !standalone && <li>「共有」→「ホーム画面に追加」をして、追加したアイコンから開く</li>}
+        <li>通信できる場所で、このページを開いたまま少し待つ</li>
+        <li>右上の表示が「機内モードOK」になれば準備完了</li>
+        <li>機内でも同じ方法（同じブラウザ・同じホーム画面のアイコン）で開く</li>
+      </ol>
+      {noteList}
+      <p className="text-xs lg:text-sm">
+        1分以上たっても「機内モードOK」にならないときは、通信状態を確かめて
+        <button type="button" onClick={() => window.location.reload()} className="mx-1 font-bold underline">
+          再読み込み
+        </button>
+        してください。
+      </p>
+    </section>
   )
 }

@@ -24,6 +24,7 @@ import QuestionCard from '../components/QuestionCard'
 import { CONTAINER } from '../components/Layout'
 import NotFoundPage from './NotFoundPage'
 import { stemSummary } from '../lib/text'
+import { useHoldReload } from '../pwa'
 
 /** /mock・/mock/run・/mock/result/:id をまとめて受け持つ */
 export default function MockPage() {
@@ -210,6 +211,8 @@ function MockRun() {
   const [confirmEnd, setConfirmEnd] = useState(false)
   const now = useNow(1000)
   const finishedRef = useRef(false)
+  // 受験中は、新しい版が届いても読み込み直さない（終了・採点してから適用する）
+  useHoldReload(!!session)
 
   const questions = useMemo(() => (session ? getQuestions(session.questionIds) : []), [session?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 

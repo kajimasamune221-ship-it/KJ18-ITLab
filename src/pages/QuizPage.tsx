@@ -7,6 +7,7 @@ import { LEVEL_LABEL, type Level, type Question } from '../lib/types'
 import QuestionCard from '../components/QuestionCard'
 import NotFoundPage from './NotFoundPage'
 import { stemSummary } from '../lib/text'
+import { useHoldReload } from '../pwa'
 
 interface QuizSet {
   title: string
@@ -57,6 +58,9 @@ export default function QuizPage() {
   const set = useQuizSet()
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Record<string, boolean>>({})
+  // 解いている途中は、新しい版が届いても読み込み直さない（解答の記録はメモリ上にしか無いため）
+  const total = set?.questions.length ?? 0
+  useHoldReload(total > 0 && index < total)
 
   if (!set) return <NotFoundPage />
   const { questions } = set

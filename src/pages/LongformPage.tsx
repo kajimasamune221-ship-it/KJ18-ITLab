@@ -8,6 +8,7 @@ import type { Question } from '../lib/types'
 import Markdown from '../components/Markdown'
 import QuestionCard from '../components/QuestionCard'
 import NotFoundPage from './NotFoundPage'
+import { useHoldReload } from '../pwa'
 
 const MIN_PER_QUESTION = 7
 
@@ -59,6 +60,8 @@ function LongformRun({ g }: { g: { id: string; title: string; qs: Question[] } }
   const [now, setNow] = useState(() => Date.now())
   const [done, setDone] = useState<Record<string, boolean>>({})
   const finished = Object.keys(done).length === g.qs.length
+  // 解いている途中は、新しい版が届いても読み込み直さない
+  useHoldReload(!finished)
   useEffect(() => {
     if (finished) return
     const t = setInterval(() => setNow(Date.now()), 1000)

@@ -1,7 +1,9 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
-import { BarChart3, BookOpen, Home, RotateCcw, Timer } from 'lucide-react'
+import { BarChart3, BookOpen, Home, RefreshCw, RotateCcw, Timer } from 'lucide-react'
 import { useStudyTimer } from '../lib/useStudyTimer'
+import { usePendingUpdate } from '../pwa'
+import OfflineBadge from './OfflineBadge'
 
 const navItems = [
   { to: '/', label: 'ホーム', icon: Home, end: true },
@@ -20,6 +22,7 @@ export const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 2xl:max-
 export default function Layout() {
   const { pathname, hash } = useLocation()
   useStudyTimer()
+  const updatePending = usePendingUpdate()
 
   // 画面が変わったら先頭へ。#term-… などがあればその要素まで
   useEffect(() => {
@@ -46,18 +49,28 @@ export default function Layout() {
               ITLab <span className="hidden text-sm font-normal text-slate-500 dark:text-slate-400 md:inline">IT国家試験 学習ラボ</span>
             </span>
           </Link>
-          <nav className="hidden gap-0.5 sm:flex">
-            {navItems.map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className={navCls}>
-                <Icon className="h-4 w-4" />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="flex items-center gap-2">
+            {/* 機内モードで使えるか（保存済みか）を、どの画面でも右上で確かめられるようにする */}
+            <OfflineBadge />
+            <nav className="hidden gap-0.5 sm:flex">
+              {navItems.map(({ to, label, icon: Icon, end }) => (
+                <NavLink key={to} to={to} end={end} className={navCls}>
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
         </div>
       </header>
 
       <main className={`${CONTAINER} flex-1 pt-5 pb-24 sm:pt-8 sm:pb-12 lg:pb-16`}>
+        {updatePending && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800 lg:text-sm dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
+            <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>新しい版があります。いま解いている問題を終えると自動で切り替わります。</span>
+          </div>
+        )}
         <Outlet />
       </main>
 
