@@ -26,8 +26,13 @@ loadData().then(
     )
   },
   (e: unknown) => {
+    // 初回（まだ端末に保存していないとき）に通信が切れた場合。失敗した読み込みはページを読み込み直すまで失敗し続けるので、読み込み直す
     console.error(e)
     root.innerHTML =
-      '<p style="padding:48px 16px;line-height:1.8;text-align:center">データを読み込めませんでした。通信できる場所でページを再読み込みしてください。</p>'
+      '<div style="padding:48px 16px;line-height:1.8;text-align:center"><p>データを読み込めませんでした。通信状態を確かめて、再読み込みしてください。</p>' +
+      '<button type="button" id="reload-app" style="margin-top:12px;padding:8px 20px;border-radius:12px;background:#0f766e;color:#fff;font-weight:bold">再読み込み</button></div>'
+    document.getElementById('reload-app')?.addEventListener('click', () => window.location.reload())
+    // 通信が戻ったら自動で読み込み直す
+    window.addEventListener('online', () => window.location.reload(), { once: true })
   },
 )
