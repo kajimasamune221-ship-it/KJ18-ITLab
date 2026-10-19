@@ -29,3 +29,13 @@ export function getFigure(name: FigureName): FigureEntry | null {
 export function implementedFigures(): string[] {
   return Object.keys(modules).map((p) => p.replace(/^\.\/(.+)\.tsx$/, '$1'))
 }
+
+/**
+ * 問題で使う図のファイルを先に読み込んでおく。解答中（更新の保留中）に新しい版の Service Worker が有効になると、
+ * 古い版の図のファイルはもう取れないため（src/pwa.ts の useHoldReload）
+ */
+export function preloadFigures(names: Iterable<string | undefined>) {
+  for (const name of new Set(names)) {
+    if (name) modules[`./${name}.tsx`]?.().catch(() => {})
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 
 /**
@@ -175,9 +175,10 @@ export function setupPWA() {
     if (controlled) markPending()
     controlled = !!navigator.serviceWorker.controller
   })
-  // 更新を保留している間に、古い版の遅延読み込みのファイル（図など）が取れなくなったら、その場で新しい版に切り替える
+  // 更新が届いたあとに、古い版の遅延読み込みのファイル（図など）が取れなくなったら、その場で新しい版に切り替える。
+  // ただし解答中の画面（保留中）では読み込み直さない（解答が消えるため。図の枠に「再読み込み」の案内が出る）
   window.addEventListener('vite:preloadError', (e) => {
-    if (!pending) return
+    if (!pending || holders > 0) return
     e.preventDefault()
     window.location.reload()
   })
@@ -192,13 +193,26 @@ export function setupPWA() {
 
 /**
  * 解答・結果が消えると困る画面で呼ぶ。active の間は更新の適用（読み込み直し）を保留し、外れたときに適用する。
+ * 遅らせるのは読み込み直しだけで、新しい版の Service Worker はすぐ有効になり、古い版の遅延読み込みのファイルは消える。
+ * そのため、保留する画面で遅延読み込みするもの（問題の図など）は、起動時に先に読み込んでおく（main.tsx の preloadFigures）。
  * 例: `useHoldReload(questions.length > 0)`
  */
 export function useHoldReload(active: boolean) {
+  const held = useRef(false)
+  // 保留の登録は描画のあと（useEffect）。移ってきた直後の画面遷移の判定（Layout の useLayoutEffect）では、まだ保留していない
+  // ＝演習などは新しい版で始まる
   useEffect(() => {
     if (!active) return
     holders += 1
+    held.current = true
+  }, [active])
+  // 保留の解除は画面を外す時点（useLayoutEffect の後片付け）。移り先の画面遷移の判定より前に済むので、
+  // 離れた先の画面を古い版で描かずに、その場で新しい版に切り替えられる
+  useLayoutEffect(() => {
+    if (!active) return
     return () => {
+      if (!held.current) return
+      held.current = false
       holders -= 1
       applyWhenIdle()
     }
