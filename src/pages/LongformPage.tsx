@@ -60,8 +60,8 @@ function LongformRun({ g }: { g: { id: string; title: string; qs: Question[] } }
   const [now, setNow] = useState(() => Date.now())
   const [done, setDone] = useState<Record<string, boolean>>({})
   const finished = Object.keys(done).length === g.qs.length
-  // 解いている途中は、新しい版が届いても読み込み直さない
-  useHoldReload(!finished)
+  // この画面にいる間（解き終えて解説・得点を見ている間を含む）は、新しい版が届いても読み込み直さない。画面を離れたときに適用する
+  useHoldReload(true)
   useEffect(() => {
     if (finished) return
     const t = setInterval(() => setNow(Date.now()), 1000)

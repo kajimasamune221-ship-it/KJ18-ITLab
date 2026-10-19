@@ -58,9 +58,10 @@ export default function QuizPage() {
   const set = useQuizSet()
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Record<string, boolean>>({})
-  // 解いている途中は、新しい版が届いても読み込み直さない（解答の記録はメモリ上にしか無いため）
+  // この画面にいる間（結果を見ている間を含む）は、新しい版が届いても読み込み直さない。
+  // 解答と結果はメモリ上にしか無いため。画面を離れたときに適用する
   const total = set?.questions.length ?? 0
-  useHoldReload(total > 0 && index < total)
+  useHoldReload(total > 0)
 
   if (!set) return <NotFoundPage />
   const { questions } = set

@@ -7,7 +7,8 @@ import { registerSW } from 'virtual:pwa-register'
  * - 初回に全ファイル（問題・レッスンのデータ、図解、SQL 実行用の wasm を含む）を端末に保存する（プリキャッシュ）。
  *   保存が済めば、飛行機の中など電波の無い場所でも全機能が動く
  * - SPA は画面遷移でページを読み込み直さないので、更新の確認は自前で回す（30分ごと・画面を開いたとき・通信が戻ったとき）
- * - 解答中の状態はメモリ上にしか無いので、その最中に新しい版が届いても読み込み直さず、解き終わってから適用する
+ * - 新しい版が届いても、その場では読み込み直さない（読んでいる位置・確認問題の解答・入力した SQL などが消えるため）。
+ *   次に画面を移ったときに適用する。演習・模試・長文の画面にいる間（結果を見ている間を含む）は、その画面を離れるまで待つ
  */
 const CHECK_INTERVAL_MS = 30 * 60 * 1000
 const MIN_GAP_MS = 60 * 1000 // 立て続けの確認は抑える
@@ -28,6 +29,20 @@ function applyWhenIdle() {
     setTimeout(() => {
       if (pending && holders === 0) window.location.reload()
     }, 0)
+}
+
+function markPending() {
+  if (pending) return
+  pending = true
+  notify()
+}
+
+/**
+ * 画面を移ったとき（Layout の useLayoutEffect）に呼ぶ。保留中の更新があり、待ってほしい画面が無ければ読み込み直す。
+ * 移った先の画面が保留（useHoldReload）を立てる前に判定するので、演習などは新しい版で始まる
+ */
+export function applyPendingUpdate() {
+  if (pending && holders === 0) window.location.reload()
 }
 
 // ---- オフライン（機内モード）で使えるかどうか ----
@@ -91,6 +106,8 @@ export function useOnline(): boolean {
 
 let registering = false
 let checksAttached = false
+/** いちばん新しい登録（初回の保存に失敗して登録し直したときも、更新の確認がこちらを使うように） */
+let currentReg: ServiceWorkerRegistration | undefined
 
 function register() {
   if (registering) return
@@ -101,11 +118,9 @@ function register() {
     onOfflineReady() {
       markOfflineReady()
     },
-    // これを渡すと既定の即時 reload の代わりに呼ばれる
+    // これを渡すと既定の即時 reload の代わりに呼ばれる。その場では読み込み直さず、次に画面を移ったときに適用する
     onNeedReload() {
-      pending = true
-      notify()
-      applyWhenIdle()
+      markPending()
     },
     onRegisterError() {
       registering = false
@@ -113,6 +128,7 @@ function register() {
     onRegisteredSW(_swUrl, registration) {
       registering = false
       if (!registration) return
+      currentReg = registration
       if (registration.active) markOfflineReady()
       if (checksAttached) return
       checksAttached = true
@@ -122,7 +138,7 @@ function register() {
         const now = Date.now()
         if (now - last < MIN_GAP_MS) return
         last = now
-        registration.update().catch(() => {
+        currentReg?.update().catch(() => {
           /* オフライン等は無視してよい */
         })
       }
@@ -151,7 +167,20 @@ function retryIfNotInstalled() {
 
 export function setupPWA() {
   if (!('serviceWorker' in navigator)) return
-  navigator.serviceWorker.addEventListener('controllerchange', markOfflineReady)
+  // 制御する Service Worker が入れ替わった＝新しい版になった。register() より前に始まった更新は workbox-window が追わず
+  // onNeedReload が来ないので、ここでも拾う（初回の保存で制御が始まったときは、準備完了にするだけ）
+  let controlled = !!navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    markOfflineReady()
+    if (controlled) markPending()
+    controlled = !!navigator.serviceWorker.controller
+  })
+  // 更新を保留している間に、古い版の遅延読み込みのファイル（図など）が取れなくなったら、その場で新しい版に切り替える
+  window.addEventListener('vite:preloadError', (e) => {
+    if (!pending) return
+    e.preventDefault()
+    window.location.reload()
+  })
   if (navigator.serviceWorker.controller) requestPersistentStorage()
   register()
   window.addEventListener('online', retryIfNotInstalled)
@@ -162,8 +191,8 @@ export function setupPWA() {
 }
 
 /**
- * 解答が消えると困る画面で呼ぶ。active の間は更新の適用（読み込み直し）を保留する。
- * 例: `useHoldReload(questions.length > 0 && !finished)`
+ * 解答・結果が消えると困る画面で呼ぶ。active の間は更新の適用（読み込み直し）を保留し、外れたときに適用する。
+ * 例: `useHoldReload(questions.length > 0)`
  */
 export function useHoldReload(active: boolean) {
   useEffect(() => {

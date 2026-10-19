@@ -1,8 +1,8 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { BarChart3, BookOpen, Home, RefreshCw, RotateCcw, Timer } from 'lucide-react'
 import { useStudyTimer } from '../lib/useStudyTimer'
-import { usePendingUpdate } from '../pwa'
+import { applyPendingUpdate, usePendingUpdate } from '../pwa'
 import OfflineBadge from './OfflineBadge'
 
 const navItems = [
@@ -23,6 +23,11 @@ export default function Layout() {
   const { pathname, hash } = useLocation()
   useStudyTimer()
   const updatePending = usePendingUpdate()
+
+  // 新しい版が届いていれば、画面を移ったときに読み込み直す（同じ画面の中の #term- などの移動では読み込み直さない）
+  useLayoutEffect(() => {
+    applyPendingUpdate()
+  }, [pathname])
 
   // 画面が変わったら先頭へ。#term-… などがあればその要素まで
   useEffect(() => {
@@ -65,12 +70,14 @@ export default function Layout() {
       </header>
 
       <main className={`${CONTAINER} flex-1 pt-5 pb-24 sm:pt-8 sm:pb-12 lg:pb-16`}>
-        {updatePending && (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800 lg:text-sm dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
-            <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span>新しい版があります。いま解いている問題を終えると自動で切り替わります。</span>
-          </div>
-        )}
+        <div role="status">
+          {updatePending && (
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800 lg:text-sm dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>新しい版があります。次の画面に移ると（演習・模試・長文の途中なら、その画面を離れたときに）自動で切り替わります。</span>
+            </div>
+          )}
+        </div>
         <Outlet />
       </main>
 
