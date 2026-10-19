@@ -110,11 +110,25 @@ test('初回の保存が途中で失敗しても、通信が戻れば開いた�
   // Service Worker の保存の通信を実際に止められたこと
   await expect.poll(() => aborted, { timeout: 30_000 }).toBeGreaterThan(0)
   // 保存に失敗すると、ブラウザは Service Worker の登録ごと消す
-  await page.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration()), null, { timeout: 30_000 })
+  // （waitForFunction は async の判定の Promise を待たないので、expect.poll で確かめる）
+  await expect.poll(() => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration())), { timeout: 30_000 }).toBe(true)
   await expect(offlineBadge(page, 'オフライン準備中')).toBeVisible()
 
   // 通信が戻る → 再読み込みしなくても保存し直して準備完了になる
   fail = false
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(offlineBadge(page, '機内モードOK')).toBeVisible({ timeout: 60_000 })
+})
+
+test.describe('Service Worker を使えないとき', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('保存が済む前に通信が切れると、ヘッダーに「保存前に圏外」と出る（「オフライン中」と区別する）', async ({ page, context }) => {
+    await page.goto('./')
+    await expect(page.getByRole('heading', { level: 1, name: 'IT国家試験 学習ラボ' })).toBeVisible()
+    await expect(offlineBadge(page, 'オフライン準備中')).toBeVisible()
+    await context.setOffline(true)
+    await expect(offlineBadge(page, '保存前に圏外')).toBeVisible()
+    await expect(offlineBadge(page, 'オフライン中')).toHaveCount(0)
+  })
 })
