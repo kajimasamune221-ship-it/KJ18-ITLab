@@ -17,15 +17,17 @@ export default function RouteError() {
 
   // 通信できず、保存も済んでいないときは、読み込み直すとアプリが開けなくなることがある
   const unsafe = !online && offline !== 'ready'
+  const message =
+    offline === 'ready'
+      ? '画面の表示中に問題が起きました。再読み込みしてください（保存済みなので、通信が無くても開けます）。'
+      : unsafe
+        ? 'まだ端末に保存できていないファイルがあり、通信も切れています。通信できる場所で再読み込みしてください（いま読み込み直すと、アプリが開けなくなることがあります）。'
+        : 'まだ端末に保存できていないファイルがあり、通信が切れた可能性があります。再読み込みしてください。'
   return (
-    <div className="mx-auto max-w-2xl space-y-4 py-10 text-center">
+    <div className="mx-auto max-w-2xl space-y-4 px-4 py-10 text-center">
       <AlertTriangle className="mx-auto h-10 w-10 text-amber-600 dark:text-amber-400" aria-hidden />
       <h1 className="text-lg font-bold lg:text-xl">この画面を表示できませんでした</h1>
-      <p className="text-pretty text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-        {unsafe
-          ? 'まだ端末に保存できていないファイルがあり、通信も切れています。通信できる場所で再読み込みしてください（いま読み込み直すと、アプリが開けなくなることがあります）。'
-          : 'まだ端末に保存できていないファイルがあり、通信が切れた可能性があります。再読み込みしてください。'}
-      </p>
+      <p className="text-pretty text-sm leading-relaxed text-slate-600 [word-break:auto-phrase] sm:text-base dark:text-slate-300">{message}</p>
       <div className="flex flex-wrap justify-center gap-2">
         <button
           type="button"

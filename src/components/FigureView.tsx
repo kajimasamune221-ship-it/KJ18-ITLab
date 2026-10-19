@@ -3,6 +3,7 @@ import { isFigureName } from '../figures/specs'
 import { getFigure } from '../figures/registry'
 import Placeholder from '../figures/Placeholder'
 import StepPlayer from './StepPlayer'
+import { useOfflineStatus, useOnline } from '../pwa'
 
 /**
  * 図解・アニメーションの表示。animation は StepPlayer で再生・コマ送りする。
@@ -42,13 +43,25 @@ class FigureErrorBoundary extends Component<{ children: ReactNode }, { failed: b
   }
   render() {
     if (!this.state.failed) return this.props.children
-    return (
-      <div className="space-y-3 rounded-xl bg-amber-50 px-4 py-6 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-        <p className="text-pretty">図を読み込めませんでした。通信できる場所で（または右上が「機内モードOK」になってから）再読み込みしてください。</p>
-        <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800">
-          再読み込み
-        </button>
-      </div>
-    )
+    return <FigureLoadError />
   }
+}
+
+function FigureLoadError() {
+  const online = useOnline()
+  const status = useOfflineStatus()
+  // 通信できず保存も済んでいないときに読み込み直すと、アプリが開けなくなることがある
+  const unsafe = !online && status !== 'ready'
+  return (
+    <div className="space-y-3 rounded-xl bg-amber-50 px-4 py-6 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      <p className="text-pretty [word-break:auto-phrase]">
+        {unsafe
+          ? '図を読み込めませんでした。通信が切れていて、まだ保存も済んでいません。通信できる場所で再読み込みしてください（いま読み込み直すと、アプリが開けなくなることがあります）。'
+          : '図を読み込めませんでした。通信できる場所で（または右上が「機内モードOK」になってから）再読み込みしてください。'}
+      </p>
+      <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800">
+        再読み込み
+      </button>
+    </div>
+  )
 }
