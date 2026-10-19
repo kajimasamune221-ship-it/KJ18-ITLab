@@ -136,20 +136,49 @@ function OfflineGuide({ status }: { status: OfflineStatus }) {
   const ios = isIOS()
   const standalone = isStandalone()
   const inApp = inAppBrowserName()
+  // iPhone・iPad の Safari のタブ（LINE などのアプリ内ブラウザは除く）。ホーム画面に追加してから準備してもらう
+  const iosHome = ios && !standalone && !inApp
+  const wrap = 'text-pretty [word-break:auto-phrase]'
 
   if (status === 'unsupported') {
     return (
-      <p className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-        このブラウザではオフライン保存が使えません（プライベートブラウズ・シークレットモードでも使えないことがあります）。機内モードで使うには、通常のモードの Chrome や Safari で開いてください。
+      <p className={`rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 sm:text-base dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${wrap}`}>
+        {inApp
+          ? `${inApp} のアプリ内ブラウザでは、オフライン保存（機内モードで使うための保存）が使えません。メニューの「Safari で開く」「ブラウザで開く」から、Safari や Chrome で開き直してください。`
+          : 'このブラウザ（またはプライベートブラウズ・シークレットモード）では、オフライン保存が使えません。機内モードで使うには、通常のモードの Safari や Chrome で開いてください。'}
       </p>
     )
   }
 
+  // LINE などのアプリ内ブラウザ：保存データが消えやすいので、まず外のブラウザで開き直してもらう（準備の手順はそちらで出す）
+  if (inApp) {
+    return (
+      <section className={`space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:text-base dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100 ${wrap}`}>
+        <h2 className="flex items-center gap-1.5 font-bold">
+          <Plane className="h-4 w-4" aria-hidden />
+          飛行機など電波の無い場所で使うには
+        </h2>
+        <p>
+          {inApp} のアプリ内ブラウザでは保存データが消えやすく、機内で開けないことがあります。まず右上のメニューから「Safari で開く」／「ブラウザで開く」を選んで、Safari や Chrome で開き直してください。準備の手順はそちらの画面に出ます。
+        </p>
+        {inApp === 'LINE' && (
+          <p>
+            <a href={`${import.meta.env.BASE_URL}?openExternalBrowser=1`} className="font-bold underline">
+              Safari／Chrome で開く
+            </a>
+          </p>
+        )}
+      </section>
+    )
+  }
+
+  const ready = status === 'ready'
   const notes: string[] = []
-  if (inApp) notes.push(`${inApp} のアプリ内ブラウザで開いています。保存データがアプリに閉じて消えやすいので、Safari や Chrome で開き直してから準備してください。`)
-  if (ios && !standalone)
+  if (iosHome)
     notes.push(
-      'iPhone・iPad は、ホーム画面に追加したアプリと Safari で保存場所が別です。Safari のタブのままだと、しばらく開かないと保存データが消えることもあります。先に「共有」→「ホーム画面に追加」をして、そのアイコンから開いて準備してください（学習記録は「記録」→「書き出す／読み込む」で移せます）。',
+      ready
+        ? 'このままでも使えますが、Safari のタブはしばらく開かないと保存データが消えることがあります。確実にするには「共有」→「ホーム画面に追加」をし、そのアイコンから開いて、そこでも右上が「機内モードOK」になるのを確かめてください（ホーム画面のアプリと Safari は保存場所が別です。学習記録は「記録」→「書き出す／読み込む」で移せます）。'
+        : 'iPhone・iPad は、ホーム画面に追加したアプリと Safari で保存場所が別です。Safari のタブのままだと、しばらく開かないと保存データが消えることもあります。先に「共有」→「ホーム画面に追加」をして、そのアイコンから開いて準備してください（学習記録は「記録」→「書き出す／読み込む」で移せます）。',
     )
   const noteList = notes.map((n) => (
     <p key={n} className="flex items-start gap-2 rounded-lg bg-white/70 px-3 py-2 text-xs text-amber-900 lg:text-sm dark:bg-slate-900/60 dark:text-amber-200">
@@ -158,9 +187,9 @@ function OfflineGuide({ status }: { status: OfflineStatus }) {
     </p>
   ))
 
-  if (status === 'ready') {
+  if (ready) {
     return (
-      <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:text-base dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+      <section className={`space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:text-base dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100 ${wrap}`}>
         <p className="flex items-start gap-2 font-bold">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 sm:mt-1" aria-hidden />
           全レッスン・全問題・図解をこのブラウザに保存済みです。飛行機の中など、Wi-Fi・電波の無い場所でも使えます。
@@ -174,13 +203,13 @@ function OfflineGuide({ status }: { status: OfflineStatus }) {
   }
 
   return (
-    <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:text-base dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+    <section className={`space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:text-base dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100 ${wrap}`}>
       <h2 className="flex items-center gap-1.5 font-bold">
         <Plane className="h-4 w-4" aria-hidden />
         飛行機など電波の無い場所で使うには
       </h2>
       <ol className="list-decimal space-y-0.5 pl-5">
-        {ios && !standalone && <li>「共有」→「ホーム画面に追加」をして、追加したアイコンから開く</li>}
+        {iosHome && <li>「共有」→「ホーム画面に追加」をして、追加したアイコンから開く</li>}
         <li>通信できる場所で、このページを開いたまま少し待つ</li>
         <li>右上の表示が「機内モードOK」になれば準備完了</li>
         <li>機内でも同じ方法（同じブラウザ・同じホーム画面のアイコン）で開く</li>
