@@ -11,19 +11,26 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      // アイコンは globPatterns の svg で入るので、二重に登録しない
+      // アイコンは globPatterns（svg・png）で入るので、二重に登録しない
       includeManifestIcons: false,
       manifest: {
         name: 'KJ18-ITLab IT国家試験 学習ラボ',
         short_name: 'ITLab',
         description: 'ITパスポート・基本情報・応用情報レベルの試験対策をオフラインで',
         lang: 'ja',
+        id: '/',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         background_color: '#f8fafc',
         theme_color: '#0f766e',
-        icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        // ホーム画面に追加したときのアイコン（Android は PNG の 192・512 が要る。maskable は円などに切り抜かれる端末向け）
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         // 問題データ・図解（SVG はコンポーネント内）を含め、すべてプリキャッシュして機内モードでも動かす
