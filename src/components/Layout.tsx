@@ -69,17 +69,24 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className={`${CONTAINER} flex-1 pt-5 pb-24 sm:pt-8 sm:pb-12 lg:pb-16`}>
-        <div role="status">
-          {updatePending && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800 lg:text-sm dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
-              <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>新しい版があります。次の画面に移ると（演習・模試・長文の途中なら、その画面を離れたときに）自動で切り替わります。</span>
-            </div>
-          )}
-        </div>
+      {/* 新しい版が届いたら、画面の下に重ねて出す（本文の上に差し込むと、読んでいる途中で本文が下にずれるため）。
+          帯が本文の最後を隠さないよう、出ている間は下の余白を広げる */}
+      <main className={`${CONTAINER} flex-1 pt-5 sm:pt-8 ${updatePending ? 'pb-44 sm:pb-32' : 'pb-24 sm:pb-12 lg:pb-16'}`}>
         <Outlet />
       </main>
+
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 sm:bottom-4">
+        {updatePending && (
+          <div className={CONTAINER}>
+            <div className="pointer-events-auto ml-auto flex max-w-xl items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800 shadow-lg lg:text-sm dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200">
+              <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="text-pretty [word-break:auto-phrase]">
+                新しい版があります。別の画面に移ると自動で切り替わります（問題を解く画面では、結果を見終えてその画面を離れたときに）。
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-900/95">
         <div className="grid grid-cols-5">
